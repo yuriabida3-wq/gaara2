@@ -70,7 +70,7 @@ on:
       edge_tts_rate:
         description: 'Edge-TTS base speaking pace (emotion cues auto-adjust per scene)'
         required: false
-        default: '+2%'
+        default: '+6%'
         type: string
       visual_engine:
         description: 'Visual style engine (auto follows episode.json theme; stickman/whiteboard/kinetic use zero-API animations)'
@@ -251,7 +251,7 @@ jobs:
           GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
           GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'Charon' }}
           TTS_ENGINE: ${{ inputs.tts_engine || 'auto' }}
-          EDGE_TTS_RATE: ${{ inputs.edge_tts_rate || '+4%' }}
+          EDGE_TTS_RATE: ${{ inputs.edge_tts_rate || '+6%' }}
           KOKORO_MODEL_PATH: ${{ inputs.tts_engine == 'kokoro' && '.cache/kokoro/kokoro-v1.0.onnx' || '' }}
           KOKORO_VOICES_PATH: ${{ inputs.tts_engine == 'kokoro' && '.cache/kokoro/voices-v1.0.bin' || '' }}
           ENABLE_WHISPER: ${{ inputs.enable_whisper && '1' || '0' }}
@@ -261,7 +261,7 @@ jobs:
             --out "out/audio" \
             --cache ".cache/tts" \
             --tts-engine "${{ inputs.tts_engine || 'auto' }}" \
-            --edge-rate "${{ inputs.edge_tts_rate || '+4%' }}"
+            --edge-rate "${{ inputs.edge_tts_rate || '+6%' }}"
 
       - name: Upload temporary audio master (1-day retention to stay under 500 MB cap)
         uses: actions/upload-artifact@v4
@@ -322,6 +322,7 @@ jobs:
             curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf" -o ~/.local/share/fonts/Anton-Regular.ttf || echo "warn: Anton font download failed"
             curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans%5Bopsz%2Cwght%5D.ttf" -o ~/.local/share/fonts/DMSans.ttf || echo "warn: DM Sans font download failed"
             curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf" -o ~/.local/share/fonts/JetBrainsMono.ttf || echo "warn: JetBrains Mono font download failed"
+            curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/comicneue/ComicNeue-Bold.ttf" -o ~/.local/share/fonts/ComicNeue-Bold.ttf || echo "warn: Comic Neue font download failed"
           fi
           fc-cache -f || true
 
@@ -362,6 +363,11 @@ jobs:
             --assets "$ASSETS_DIR" \
             --footage "$FOOTAGE_DIR" \
             --out "out/scene_${ASPECT_TAG}"
+          if [ -f "out/scene_${ASPECT_TAG}/stickman.js" ]; then
+            echo "Active renderer: STICKMAN (stickman.js bundled)"
+          else
+            echo "Active renderer: CARDS (stage3d.js bundled)"
+          fi
 
       - name: Cache HyperFrames CLI & Playwright Chromium
         id: hf-cache

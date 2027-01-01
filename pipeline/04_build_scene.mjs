@@ -695,17 +695,27 @@ function main() {
   const isVertical = aspect === '9:16';
   const width = isVertical ? 1080 : 1920;
   const height = isVertical ? 1920 : 1080;
-  const rawVisualEngine = String(args['visual-engine'] || process.env.VISUAL_ENGINE || episode.visual_engine || 'auto')
-    .trim()
-    .toLowerCase();
+  const cliVisualEngine = String(args['visual-engine'] || process.env.VISUAL_ENGINE || '').trim().toLowerCase();
+  const epVisualEngine = String(episode.visual_engine || '').trim().toLowerCase();
+  const rawVisualEngine =
+    cliVisualEngine && cliVisualEngine !== 'auto'
+      ? cliVisualEngine
+      : epVisualEngine && epVisualEngine !== 'auto'
+      ? epVisualEngine
+      : 'auto';
   const rawTheme = episode.theme && typeof episode.theme === 'object' ? episode.theme : null;
   let effectiveEngine = rawVisualEngine;
   if (!['stickman', 'whiteboard', 'kinetic', 'cards'].includes(effectiveEngine)) {
     const vs = String(rawTheme?.visual_style || '').toLowerCase();
-    if (vs === 'stickman_minimal' || vs === 'storybook') effectiveEngine = 'stickman';
-    else if (vs === 'whiteboard') effectiveEngine = 'whiteboard';
-    else if (vs === 'kinetic_clean') effectiveEngine = 'kinetic';
-    else effectiveEngine = 'cards';
+    if (['stickman_minimal', 'storybook', 'chalkboard', 'sketch', 'paper'].includes(vs)) {
+      effectiveEngine = 'stickman';
+    } else if (vs === 'whiteboard') {
+      effectiveEngine = 'whiteboard';
+    } else if (vs === 'kinetic_clean') {
+      effectiveEngine = 'kinetic';
+    } else {
+      effectiveEngine = 'cards';
+    }
   }
   const useStickmanEngine = effectiveEngine === 'stickman' || effectiveEngine === 'whiteboard' || effectiveEngine === 'kinetic';
 
@@ -907,10 +917,11 @@ function main() {
 
   const coreSrc = path.resolve(process.cwd(), 'templates/_core');
   fs.copyFileSync(path.join(coreSrc, 'studio.css'), path.join(outDir, 'studio.css'));
-  fs.copyFileSync(path.join(coreSrc, 'stage3d.js'), path.join(outDir, 'stage3d.js'));
-  fs.copyFileSync(path.join(coreSrc, 'models3d.js'), path.join(outDir, 'models3d.js'));
   if (useStickmanEngine) {
     fs.copyFileSync(path.join(coreSrc, 'stickman.js'), path.join(outDir, 'stickman.js'));
+  } else {
+    fs.copyFileSync(path.join(coreSrc, 'stage3d.js'), path.join(outDir, 'stage3d.js'));
+    fs.copyFileSync(path.join(coreSrc, 'models3d.js'), path.join(outDir, 'models3d.js'));
   }
 
   const stickmanConfig = useStickmanEngine
@@ -966,7 +977,7 @@ function main() {
   <div id="root" class="${isLightMode ? 'tp-mode-light' : ''}" data-composition-id="${esc(compId)}" data-start="0" data-duration="${duration.toFixed(
       3
     )}" data-width="${width}" data-height="${height}">
-    <canvas id="stickmanCanvas" width="${width}" height="${height}"></canvas>
+    <canvas id="stickmanCanvas" class="clip" data-start="0" data-duration="${duration.toFixed(3)}" data-track-index="1" width="${width}" height="${height}"></canvas>
     ${
       footageSrc && footageMode === 'punch_cutaway'
         ? `<div class="tp-cutaway-overlay" id="cutawayOverlay" style="z-index:18;">
@@ -1007,11 +1018,23 @@ function main() {
       }
 
       window.__timelines = window.__timelines || {};
+      let _lastRenderedT = -1;
+      const _clock = {
+        get t() { return _lastRenderedT < 0 ? 0 : _lastRenderedT; },
+        set t(v) {
+          const next = Math.max(0, Math.min(duration, Number(v) || 0));
+          if (Math.abs(next - _lastRenderedT) > 0.0001) {
+            _lastRenderedT = next;
+            updateDeterministic(next);
+          }
+        }
+      };
       const tl = gsap.timeline({
         paused: true,
-        onUpdate: function () { updateDeterministic(tl.time()); }
+        onUpdate: function () { _clock.t = tl.time(); }
       });
-      tl.to({}, { duration: duration });
+      // Property setter runs on EVERY seek/time/progress call, even when GSAP suppresses callbacks.
+      tl.fromTo(_clock, { t: 0 }, { t: duration, duration: duration, ease: 'none' }, 0);
 
       if (document.getElementById('cutawayOverlay')) {
         const cutStart = Math.max(0.2, Math.min(duration - 1.2, (duration * ${Math.max(0, Math.min(80, footageCutPct))}) / 100));
@@ -1232,10 +1255,23 @@ function main() {
       }
 
       window.__timelines = window.__timelines || {};
+      let _lastRenderedT = -1;
+      const _clock = {
+        get t() { return _lastRenderedT < 0 ? 0 : _lastRenderedT; },
+        set t(v) {
+          const next = Math.max(0, Math.min(duration, Number(v) || 0));
+          if (Math.abs(next - _lastRenderedT) > 0.0001) {
+            _lastRenderedT = next;
+            updateDeterministic(next);
+          }
+        }
+      };
       const tl = gsap.timeline({
         paused: true,
-        onUpdate: function () { updateDeterministic(tl.time()); }
+        onUpdate: function () { _clock.t = tl.time(); }
       });
+      // Ensure canvas + captions update even when GSAP seek()/time() suppresses onUpdate events.
+      tl.fromTo(_clock, { t: 0 }, { t: duration, duration: duration, ease: 'none' }, 0);
 
       // Subtle camera dolly push-in strictly clipped inside .tp-stage-slot
       tl.fromTo('#camera', { scale: 1.0 }, { scale: 1.032, duration: duration, ease: 'none' }, 0);

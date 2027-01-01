@@ -163,11 +163,14 @@
         ctx.fillStyle = cg;
         ctx.fillRect(0, 0, w, h);
       });
-      // Subtle slate chalk border frame
+      // Subtle rounded chalk border frame stopping cleanly above caption band
+      const bottomPad = h > w ? 340 : 118;
       ctx.save();
-      ctx.strokeStyle = hexToRgba(theme.text, 0.14);
+      ctx.strokeStyle = hexToRgba(theme.text, 0.16);
       ctx.lineWidth = 4;
-      ctx.strokeRect(26, 26, w - 52, h - 52);
+      ctx.beginPath();
+      ctx.roundRect(26, 26, w - 52, Math.max(180, h - 26 - bottomPad), 18);
+      ctx.stroke();
       ctx.restore();
       return;
     }
@@ -198,18 +201,19 @@
     ctx.fillRect(0, 0, w, h);
   }
 
-  function drawStickman(ctx, x, y, scale, t, pose, theme, enterP) {
+  function drawStickman(ctx, x, y, scale, t, pose, theme, enterP, isSpeaking) {
     const ink = theme.text;
     const accent = theme.accent;
-    const breathe = Math.sin(t * 2.6) * 3;
+    const breathe = Math.sin(t * 2.8) * 3;
     const bob = pose === 'running' ? Math.abs(Math.sin(t * 9.5)) * -14 : pose === 'celebrating' ? Math.abs(Math.sin(t * 6.5)) * -16 : breathe;
     const blink = (t % 3.6) > 3.45;
-    const s = scale * (0.72 + 0.28 * easeOutBack(enterP));
+    const s = scale * (0.86 + 0.14 * easeOutBack(enterP));
+    const headTilt = pose === 'thinking' ? 0.08 : pose === 'shrug' ? -0.07 : pose === 'pointing' ? -0.04 : Math.sin(t * 2.2) * 0.03;
 
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(s, s);
-    ctx.globalAlpha = clamp01(enterP * 1.4);
+    ctx.globalAlpha = clamp01(0.4 + enterP * 0.6);
 
     // Contact shadow
     ctx.fillStyle = hexToRgba(ink, theme.mode === 'dark' ? 0.22 : 0.08);
@@ -248,8 +252,8 @@
       rFoot = [38, 175];
     }
     ctx.beginPath();
-    ctx.moveTo(hipX, hipY); ctx.lineTo(lKnee[0], lKnee[1]); ctx.lineTo(lFoot[0], lFoot[1]);
-    ctx.moveTo(hipX, hipY); ctx.lineTo(rKnee[0], rKnee[1]); ctx.lineTo(rFoot[0], rFoot[1]);
+    ctx.moveTo(hipX, hipY); ctx.quadraticCurveTo(lKnee[0] * 1.08, lKnee[1], lFoot[0], lFoot[1]);
+    ctx.moveTo(hipX, hipY); ctx.quadraticCurveTo(rKnee[0] * 1.08, rKnee[1], rFoot[0], rFoot[1]);
     ctx.stroke();
 
     // Small oval feet
@@ -258,7 +262,7 @@
     ctx.ellipse(rFoot[0] + 6, rFoot[1], 11, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Torso (slender single ink stroke)
+    // Torso (slender organic ink stroke)
     ctx.beginPath();
     ctx.moveTo(shX, shY);
     ctx.quadraticCurveTo(shX * 0.4, (shY + hipY) * 0.5, hipX, hipY);
@@ -267,10 +271,9 @@
     // Arms
     let lElbow = [shX - 38, shY + 38], lHand = [shX - 46, shY + 86];
     let rElbow = [shX + 38, shY + 38], rHand = [shX + 46, shY + 86];
-    const wave = Math.sin(t * 4.2) * 8;
+    const wave = Math.sin(t * 4.4) * 8;
     if (pose === 'pointing') {
-      // Point toward the content (left in 16:9 right-hand layout, right otherwise)
-      lElbow = [shX - 54, shY + 12]; lHand = [shX - 114, shY - 8 + wave * 0.6];
+      lElbow = [shX - 54, shY + 14]; lHand = [shX - 114, shY - 8 + wave * 0.7];
       rElbow = [shX + 34, shY + 44]; rHand = [shX + 24, shY + 88];
     } else if (pose === 'thinking') {
       lElbow = [shX - 24, shY + 52]; lHand = [shX + 18, shY + 46];
@@ -290,8 +293,8 @@
       rElbow = [shX + ph * 34, shY + 34]; rHand = [shX + ph * 52, shY + 6];
     }
     ctx.beginPath();
-    ctx.moveTo(shX, shY + 6); ctx.lineTo(lElbow[0], lElbow[1]); ctx.lineTo(lHand[0], lHand[1]);
-    ctx.moveTo(shX, shY + 6); ctx.lineTo(rElbow[0], rElbow[1]); ctx.lineTo(rHand[0], rHand[1]);
+    ctx.moveTo(shX, shY + 6); ctx.quadraticCurveTo(lElbow[0], lElbow[1], lHand[0], lHand[1]);
+    ctx.moveTo(shX, shY + 6); ctx.quadraticCurveTo(rElbow[0], rElbow[1], rHand[0], rHand[1]);
     ctx.stroke();
 
     // Hands
@@ -300,35 +303,40 @@
     ctx.arc(rHand[0], rHand[1], 7, 0, Math.PI * 2);
     ctx.fill();
 
+    // Head group with subtle expressive tilt
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.rotate(headTilt);
+
     // Head (clean round outline filled with background)
     ctx.fillStyle = theme.bg;
     ctx.beginPath();
-    ctx.arc(headX, headY, 38, 0, Math.PI * 2);
+    ctx.arc(0, 0, 38, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     // Signature twin hair tufts
     ctx.beginPath();
-    ctx.moveTo(headX - 8, headY - 37);
-    ctx.quadraticCurveTo(headX - 18, headY - 56, headX - 2, headY - 50);
-    ctx.moveTo(headX + 2, headY - 37);
-    ctx.quadraticCurveTo(headX + 14, headY - 58, headX + 18, headY - 46);
+    ctx.moveTo(-8, -37);
+    ctx.quadraticCurveTo(-18, -56, -2, -50);
+    ctx.moveTo(2, -37);
+    ctx.quadraticCurveTo(14, -58, 18, -46);
     ctx.stroke();
 
-    // Expressive face (eyes + brows + mouth)
+    // Expressive face (eyes + brows + animated speaking mouth)
     ctx.fillStyle = ink;
-    const eyeY = headY - 4;
+    const eyeY = -4;
     if (blink) {
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(headX - 14, eyeY); ctx.lineTo(headX - 4, eyeY);
-      ctx.moveTo(headX + 6, eyeY); ctx.lineTo(headX + 16, eyeY);
+      ctx.moveTo(-14, eyeY); ctx.lineTo(-4, eyeY);
+      ctx.moveTo(6, eyeY); ctx.lineTo(16, eyeY);
       ctx.stroke();
     } else {
       const eyeH = pose === 'shocked' ? 9.5 : 7;
       ctx.beginPath();
-      ctx.ellipse(headX - 8, eyeY, 4.4, eyeH, 0, 0, Math.PI * 2);
-      ctx.ellipse(headX + 11, eyeY, 4.4, eyeH, 0, 0, Math.PI * 2);
+      ctx.ellipse(-8, eyeY, 4.4, eyeH, 0, 0, Math.PI * 2);
+      ctx.ellipse(11, eyeY, 4.4, eyeH, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -336,33 +344,42 @@
     ctx.lineWidth = 3.8;
     ctx.beginPath();
     if (pose === 'shocked') {
-      ctx.moveTo(headX - 16, eyeY - 16); ctx.quadraticCurveTo(headX - 8, eyeY - 22, headX - 1, eyeY - 16);
-      ctx.moveTo(headX + 3, eyeY - 16); ctx.quadraticCurveTo(headX + 11, eyeY - 22, headX + 19, eyeY - 16);
+      ctx.moveTo(-16, eyeY - 16); ctx.quadraticCurveTo(-8, eyeY - 22, -1, eyeY - 16);
+      ctx.moveTo(3, eyeY - 16); ctx.quadraticCurveTo(11, eyeY - 22, 19, eyeY - 16);
     } else if (pose === 'thinking' || pose === 'shrug') {
-      ctx.moveTo(headX - 15, eyeY - 12); ctx.lineTo(headX - 3, eyeY - 10);
-      ctx.moveTo(headX + 4, eyeY - 15); ctx.lineTo(headX + 18, eyeY - 19);
+      ctx.moveTo(-15, eyeY - 12); ctx.lineTo(-3, eyeY - 10);
+      ctx.moveTo(4, eyeY - 15); ctx.lineTo(18, eyeY - 19);
     } else {
-      ctx.moveTo(headX - 15, eyeY - 13); ctx.lineTo(headX - 3, eyeY - 13);
-      ctx.moveTo(headX + 4, eyeY - 13); ctx.lineTo(headX + 18, eyeY - 13);
+      ctx.moveTo(-15, eyeY - 13); ctx.lineTo(-3, eyeY - 13);
+      ctx.moveTo(4, eyeY - 13); ctx.lineTo(18, eyeY - 13);
     }
     ctx.stroke();
 
-    // Mouth
+    // Mouth with subtle lip motion while narrating
+    const talk = isSpeaking ? Math.abs(Math.sin(t * 14)) : 0;
     ctx.lineWidth = 4;
     ctx.beginPath();
     if (pose === 'shocked') {
-      ctx.ellipse(headX + 2, headY + 18, 9, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(2, 18, 9, 10 + talk * 3.5, 0, 0, Math.PI * 2);
     } else if (pose === 'celebrating') {
-      ctx.arc(headX + 2, headY + 10, 14, 0.15, Math.PI - 0.15);
+      ctx.arc(2, 10, 14, 0.15, Math.PI - 0.15);
+      if (talk > 0.35) {
+        ctx.moveTo(-9, 15); ctx.lineTo(13, 15);
+      }
     } else if (pose === 'shrug') {
-      ctx.moveTo(headX - 10, headY + 17);
-      ctx.quadraticCurveTo(headX + 2, headY + 11, headX + 13, headY + 18);
+      ctx.moveTo(-10, 17);
+      ctx.quadraticCurveTo(2, 11 + talk * 4, 13, 18);
     } else if (pose === 'thinking') {
-      ctx.moveTo(headX - 6, headY + 16); ctx.lineTo(headX + 11, headY + 14);
+      ctx.moveTo(-6, 16); ctx.lineTo(11, 14 + talk * 2);
     } else {
-      ctx.arc(headX + 2, headY + 11, 10, 0.2, Math.PI - 0.2);
+      if (talk > 0.45) {
+        ctx.ellipse(2, 15, 7.5, 3 + talk * 4.5, 0, 0, Math.PI * 2);
+      } else {
+        ctx.arc(2, 11, 10, 0.2, Math.PI - 0.2);
+      }
     }
     ctx.stroke();
+    ctx.restore();
 
     // Accent spark / reaction marks
     if (pose === 'shocked') {
@@ -1017,9 +1034,17 @@
               ctx.strokeStyle = teal; ctx.beginPath(); ctx.moveTo(14, 14); ctx.quadraticCurveTo(32, 14, 38, 2); ctx.stroke();
             }},
             { label: 'GLOBE', col: red, draw: () => {
-              ctx.strokeStyle = ink; ctx.lineWidth = 6;
-              ctx.fillStyle = hexToRgba(teal, 0.2);
+              ctx.strokeStyle = ink; ctx.lineWidth = 5;
+              ctx.fillStyle = hexToRgba(teal, 0.16);
               ctx.beginPath(); ctx.arc(0, -6, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              // Falling snow specks + glass highlight gleam
+              ctx.fillStyle = ink;
+              [[-8, -12], [6, -15], [1, -4]].forEach(([fx, fy]) => {
+                ctx.beginPath(); ctx.arc(fx, fy + ((t * 14) % 10) * 0.4, 2.2, 0, Math.PI * 2); ctx.fill();
+              });
+              ctx.strokeStyle = hexToRgba('#FFFFFF', 0.65); ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.arc(0, -6, 15, -Math.PI * 0.82, -Math.PI * 0.48); ctx.stroke();
+              ctx.strokeStyle = ink; ctx.lineWidth = 5;
               ctx.beginPath(); ctx.moveTo(-18, 18); ctx.lineTo(18, 18); ctx.lineTo(22, 26); ctx.lineTo(-22, 26); ctx.closePath(); ctx.stroke();
             }},
             { label: 'MOVIE', col: teal, draw: () => {
@@ -1104,10 +1129,11 @@
         ctx.fillText(st.lbl, st.x + st.w / 2, baseY + 34);
         ctx.restore();
       });
-      // Dramatic sweeping upward chalk arrow cleanly above rising bars
-      sketchArrow(ctx, -210, 32, 165, -142, beatP, red, 8);
+      // Dramatic sweeping upward chalk arrow rising smoothly alongside the bars
+      const stairArrowP = Math.max(beatP, smooth((t - 0.85) / 1.25));
+      sketchArrow(ctx, -210, 32, 165, -142, stairArrowP, red, 8);
     } else if (diagram === 'trade_scale') {
-      // Animated tipping balance scale: small red clip vs glowing golden dream star!
+      // Animated tipping balance scale with pans kept upright under gravity
       const tilt = -0.14 + smooth(beatP) * 0.34;
       // Stand
       ctx.strokeStyle = ink;
@@ -1125,34 +1151,43 @@
       ctx.lineWidth = 10;
       ctx.beginPath(); ctx.moveTo(-175, 0); ctx.lineTo(175, 0); ctx.stroke();
 
-      // Left pan: tiny red dot/paperclip
+      // Left pan (counter-rotated upright): tiny red dot/paperclip
+      ctx.save();
+      ctx.translate(-170, 0);
+      ctx.rotate(-tilt);
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(-170, 0); ctx.lineTo(-200, 62);
-      ctx.moveTo(-170, 0); ctx.lineTo(-140, 62);
+      ctx.moveTo(0, 0); ctx.lineTo(-30, 62);
+      ctx.moveTo(0, 0); ctx.lineTo(30, 62);
       ctx.stroke();
-      ctx.beginPath(); ctx.arc(-170, 62, 34, 0, Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 62, 34, 0, Math.PI); ctx.stroke();
       ctx.fillStyle = red;
-      ctx.beginPath(); ctx.arc(-170, 46, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 48, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
 
-      // Right pan: glowing star dream value!
+      // Right pan (counter-rotated upright): glowing star dream value!
+      ctx.save();
+      ctx.translate(170, 0);
+      ctx.rotate(-tilt);
       ctx.strokeStyle = ink;
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(170, 0); ctx.lineTo(140, 62);
-      ctx.moveTo(170, 0); ctx.lineTo(200, 62);
+      ctx.moveTo(0, 0); ctx.lineTo(-32, 62);
+      ctx.moveTo(0, 0); ctx.lineTo(32, 62);
       ctx.stroke();
-      ctx.beginPath(); ctx.arc(170, 62, 38, 0, Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 62, 38, 0, Math.PI); ctx.stroke();
       // 5-point star
       ctx.fillStyle = teal;
       ctx.beginPath();
       for (let i = 0; i < 10; i++) {
         const rad = i % 2 === 0 ? 30 : 13;
         const ang = (i * Math.PI) / 5 - Math.PI / 2;
-        const px = 170 + Math.cos(ang) * rad;
-        const py = 36 + Math.sin(ang) * rad;
+        const px = Math.cos(ang) * rad;
+        const py = 40 + Math.sin(ang) * rad;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.closePath(); ctx.fill();
+      ctx.restore();
       ctx.restore();
     } else if (diagram === 'globe_hop') {
       // Minimalist chalk globe with animated hopping trade pin arcs!
@@ -1319,9 +1354,10 @@
 
       drawPaperBackdrop(ctx, DW, DH, theme, isWhiteboard);
 
-      const enterP = smooth(clamped / 0.42);
+      const enterP = smooth((clamped + 0.14) / 0.38);
       const beatP = smooth((clamped - anchorT) / 0.55);
-      const headP = smooth(clamped / 0.48);
+      const headP = 0.42 + 0.58 * smooth(clamped / 0.32);
+      const lineP = smooth((clamped - 0.16) / 0.48);
 
       // Minimal header (tiny stamp in pure visual mode — zero wall of text!)
       if (!isPureVisual) {
@@ -1350,7 +1386,7 @@
             ctx.fillText(ln, DW / 2, hy + i * (hSize + 14));
           });
           const uw = Math.min(620, Math.max(200, ctx.measureText(lines[lines.length - 1] || '').width * 0.92));
-          sketchUnderline(ctx, DW / 2 - uw / 2, hy + lines.length * (hSize + 14) + 8, uw, beatP, theme.accent);
+          sketchUnderline(ctx, DW / 2 - uw / 2, hy + lines.length * (hSize + 14) + 8, uw, Math.max(lineP, beatP), theme.accent);
         } else {
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
@@ -1360,7 +1396,7 @@
             ctx.fillText(ln, 76, hy + i * (hSize + 10));
           });
           const uw = Math.min(480, Math.max(150, ctx.measureText(lines[lines.length - 1] || '').width * 0.9));
-          sketchUnderline(ctx, 76, hy + lines.length * (hSize + 10) + 6, uw, beatP, theme.accent);
+          sketchUnderline(ctx, 76, hy + lines.length * (hSize + 10) + 6, uw, Math.max(lineP, beatP), theme.accent);
         }
         ctx.restore();
       }
@@ -1483,40 +1519,71 @@
         ctx.restore();
       }
 
+      // Pre-select active caption chunk for synced speaking mouth + active word highlight
+      let activeChunk = null;
+      let activeWordObj = null;
+      if (captionChunks.length > 0) {
+        activeChunk = captionChunks[captionChunks.length - 1];
+        for (let i = 0; i < captionChunks.length; i++) {
+          if (clamped <= captionChunks[i].end) {
+            activeChunk = captionChunks[i];
+            break;
+          }
+        }
+        if (activeChunk && activeChunk.words && activeChunk.words.length) {
+          for (let j = 0; j < activeChunk.words.length; j++) {
+            if (clamped <= activeChunk.words[j].end) {
+              activeWordObj = activeChunk.words[j];
+              break;
+            }
+          }
+        }
+      }
+      const isSpeakingNow = Boolean(activeWordObj && clamped >= activeWordObj.start - 0.04 && clamped <= activeWordObj.end + 0.06);
+
       // Expressive animated stickman character (hidden in pure kinetic mode)
       if (!isKinetic) {
         if (isVertical) {
-          drawStickman(ctx, DW / 2, isPureVisual ? 1560 : 1540, isPureVisual ? 1.72 : 1.55, clamped, pose, theme, enterP);
+          drawStickman(ctx, DW / 2, isPureVisual ? 1560 : 1540, isPureVisual ? 1.72 : 1.55, clamped, pose, theme, enterP, isSpeakingNow);
         } else {
-          drawStickman(ctx, 995, 368, 1.32, clamped, pose, theme, enterP);
+          drawStickman(ctx, 995, 368, 1.32, clamped, pose, theme, enterP, isSpeakingNow);
         }
       } else {
         // Minimal kinetic side accent icon
         drawIcon(ctx, icon, isVertical ? DW / 2 : 980, isVertical ? 1480 : 370, isVertical ? 260 : 220, beatP, theme);
       }
 
-      // Single-line stationary caption on clean bottom band (zero cluttered box!)
-      if (captionChunks.length > 0) {
-        let chosen = captionChunks[captionChunks.length - 1];
-        for (let i = 0; i < captionChunks.length; i++) {
-          if (clamped <= captionChunks[i].end) {
-            chosen = captionChunks[i];
-            break;
+      // Single-line stationary caption with active spoken-word highlight
+      if (activeChunk && activeChunk.words && activeChunk.words.length) {
+        const capWords = activeChunk.words;
+        const cy = isVertical ? DH - 260 : DH - 64;
+        const capSize = isVertical ? 54 : 34;
+        ctx.save();
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, cy - (isVertical ? 60 : 42), DW, isVertical ? 120 : 86);
+        ctx.font = `700 ${capSize}px ${fontFam}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const sep = ' ';
+        const maxCapW = DW - 140;
+        const totalW = capWords.reduce((acc, w, idx) => acc + ctx.measureText(w.word + (idx < capWords.length - 1 ? sep : '')).width, 0);
+        const fitScale = totalW > maxCapW ? maxCapW / totalW : 1;
+        ctx.translate(DW / 2, cy);
+        ctx.scale(fitScale, fitScale);
+        let cxCursor = -totalW / 2;
+        capWords.forEach((wObj, idx) => {
+          const piece = wObj.word;
+          const pieceW = ctx.measureText(piece).width;
+          const isCur = activeWordObj === wObj;
+          if (isCur) {
+            ctx.fillStyle = theme.accent2 || theme.accent;
+            ctx.fillRect(cxCursor - 2, capSize * 0.56, pieceW + 4, 5);
           }
-        }
-        if (chosen && chosen.words && chosen.words.length) {
-          const lineText = chosen.words.map((w) => w.word).join(' ');
-          const cy = isVertical ? DH - 260 : DH - 64;
-          ctx.save();
-          ctx.fillStyle = theme.bg;
-          ctx.fillRect(0, cy - (isVertical ? 60 : 42), DW, isVertical ? 120 : 86);
-          ctx.font = `600 ${isVertical ? 54 : 34}px ${fontFam}`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = theme.text;
-          ctx.fillText(lineText, DW / 2, cy, DW - 140);
-          ctx.restore();
-        }
+          ctx.fillStyle = isCur ? (theme.accent2 || theme.accent) : theme.text;
+          ctx.fillText(piece, cxCursor, 0);
+          cxCursor += pieceW + (idx < capWords.length - 1 ? ctx.measureText(sep).width : 0);
+        });
+        ctx.restore();
       }
 
       ctx.restore();

@@ -27,13 +27,13 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-AUDIO_PIPELINE_REV = "v6-human-prosody"
+AUDIO_PIPELINE_REV = "v7-crisp-prosody"
 GEMINI_SCENE_TIMEOUT = 60
-DEFAULT_EDGE_RATE = os.environ.get("EDGE_TTS_RATE", "+2%").strip() or "+2%"
-DEFAULT_KOKORO_SPEED = float(os.environ.get("KOKORO_SPEED", "1.00"))
+DEFAULT_EDGE_RATE = os.environ.get("EDGE_TTS_RATE", "+6%").strip() or "+6%"
+DEFAULT_KOKORO_SPEED = float(os.environ.get("KOKORO_SPEED", "1.07"))
 DEFAULT_KOKORO_VOICE = os.environ.get("KOKORO_VOICE", "af_heart").strip() or "af_heart"
-DEFAULT_TAIL_GAP = float(os.environ.get("SCENE_TAIL_GAP", "0.16"))
-DEFAULT_QUESTION_GAP = float(os.environ.get("QUESTION_TAIL_GAP", "0.26"))
+DEFAULT_TAIL_GAP = float(os.environ.get("SCENE_TAIL_GAP", "0.14"))
+DEFAULT_QUESTION_GAP = float(os.environ.get("QUESTION_TAIL_GAP", "0.24"))
 DEFAULT_BUMPER_GAP = float(os.environ.get("BUMPER_TAIL_GAP", "0.10"))
 GEMINI_TIMEOUT_RESERVE = 0.5
 
@@ -102,37 +102,47 @@ def infer_prosody(
     scene_type: str = "",
     base_edge_rate: str = DEFAULT_EDGE_RATE,
 ) -> dict[str, object]:
-    """Derive natural human pace and pitch per scene from emotion cues."""
+    """Derive natural human storytelling pace and pitch per scene from emotion cues."""
+    style_lc = f"{voice_style}".lower()
     cue = f"{voice_style} {stickman_pose} {scene_type}".lower()
-    base_pct = _parse_rate_pct(base_edge_rate, 2)
+    base_pct = _parse_rate_pct(base_edge_rate, 6)
 
-    if re.search(r"\b(?:deadly|fatal|tragic|crash|disast|explode|burst|shock|whisper|tense|suspense|secret|mystery|scary|brutal|warning|catch|silent)\w*", cue):
+    has_excited_style = bool(re.search(r"\b(?:excit|urgent|energ|amaz|celebrat|breakthrough|eureka|wow|punchy|fast|curious|upbeat|playful|momentum)\w*", style_lc))
+    has_tense_style = bool(re.search(r"\b(?:deadly|fatal|tragic|crash|disast|explode|burst|whisper|tense|suspense|scary|brutal|warning|catch|silent|slow)\w*", style_lc))
+    has_warm_style = bool(re.search(r"\b(?:warm|calm|gentle|soft|thoughtful|reflective|verdict|closing|final|friendly|smile|relief|relaxed)\w*", style_lc))
+
+    if has_tense_style and not has_excited_style:
         mood = "tense"
         edge_pct = base_pct - 6
-        edge_pitch = "-2Hz"
-        kokoro_speed = 0.94
-    elif re.search(r"\b(?:hook_slam|excit|urgent|energ|amaz|celebrat|breakthrough|eureka|wow|reveal|punchy|fast|curious)\w*", cue):
-        mood = "excited"
-        edge_pct = base_pct + 3
-        edge_pitch = "+2Hz"
-        kokoro_speed = 1.05
-    elif re.search(r"\b(?:warm|calm|gentle|soft|thoughtful|reflective|verdict|closing|final|story|friendly|smile|relief)\w*", cue):
+        edge_pitch = "-1Hz"
+        kokoro_speed = 1.00
+    elif has_warm_style and not re.search(r"\b(?:excit|urgent|energ|punchy|upbeat|playful|breakthrough|celebrat|momentum)\w*", style_lc):
         mood = "warm"
         edge_pct = base_pct - 2
         edge_pitch = "-1Hz"
-        kokoro_speed = 0.98
+        kokoro_speed = 1.04
+    elif has_excited_style or (scene_type == "hook_slam" and not has_tense_style and not has_warm_style):
+        mood = "excited"
+        edge_pct = base_pct + 4
+        edge_pitch = "+2Hz"
+        kokoro_speed = 1.12
+    elif re.search(r"\b(?:deadly|fatal|tragic|crash|disast|whisper|tense|scary|brutal)\w*", cue):
+        mood = "tense"
+        edge_pct = base_pct - 6
+        edge_pitch = "-1Hz"
+        kokoro_speed = 1.00
     else:
         mood = "natural"
         edge_pct = base_pct
         edge_pitch = "+0Hz"
         kokoro_speed = DEFAULT_KOKORO_SPEED
 
-    edge_pct = max(-15, min(15, edge_pct))
+    edge_pct = max(-10, min(18, edge_pct))
     return {
         "mood": mood,
         "edge_rate": f"{edge_pct:+d}%",
         "edge_pitch": edge_pitch,
-        "kokoro_speed": round(max(0.86, min(1.14, kokoro_speed)), 2),
+        "kokoro_speed": round(max(0.95, min(1.18, kokoro_speed)), 2),
     }
 
 
@@ -477,7 +487,8 @@ def synth_edge_tts(
             tmp_mp3.write_bytes(bytes(audio_buf))
             return local_words
 
-        for edge_voice in (voice, "en-US-AndrewNeural"):
+        fallback_voice = "en-US-AriaNeural" if "Ava" in voice else "en-US-AndrewNeural"
+        for edge_voice in (voice, fallback_voice):
             try:
                 words_out = asyncio.run(_run_edge(edge_voice))
                 if tmp_mp3.exists() and tmp_mp3.stat().st_size >= 1500:
@@ -567,12 +578,13 @@ def synth_kokoro(text: str, out_wav: Path, voice: str = DEFAULT_KOKORO_VOICE, sp
 
 
 def trim_chunk_silence(src_wav: Path, dest_wav: Path) -> bool:
-    """Trim leading and trailing dead air from a TTS clip while keeping crisp natural transients."""
+    """Trim leading/trailing dead air and gently tighten overlong mid-sentence TTS gaps."""
     try:
         af = (
-            "silenceremove=start_periods=1:start_duration=0.04:start_threshold=-44dB,"
+            "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-44dB"
+            ":stop_periods=-1:stop_duration=0.52:stop_silence=0.18:stop_threshold=-45dB,"
             "areverse,"
-            "silenceremove=start_periods=1:start_duration=0.06:start_threshold=-44dB,"
+            "silenceremove=start_periods=1:start_duration=0.05:start_threshold=-44dB,"
             "areverse"
         )
         run(["ffmpeg", "-y", "-i", str(src_wav), "-af", af, "-ar", "48000", "-ac", "2", str(dest_wav)])
@@ -595,8 +607,10 @@ def compute_scene_duration(
         return max(1.5, float(min_dur or 3.0))
     if scene_type == "chapter_bumper":
         gap = DEFAULT_BUMPER_GAP
-    elif (text or "").strip().endswith("?") or scene_type == "hook_slam":
+    elif (text or "").strip().endswith("?"):
         gap = DEFAULT_QUESTION_GAP
+    elif scene_type == "hook_slam":
+        gap = 0.18
     else:
         gap = DEFAULT_TAIL_GAP
     return max(1.5, round(raw_dur + gap, 3))
@@ -630,11 +644,11 @@ def master_chunk(src_wav: Path, dest_wav: Path, raw_dur: float, final_dur: float
 
     fade_out_st = max(0.05, raw_dur - 0.04)
     af = (
-        "highpass=f=72,"
-        "equalizer=f=180:t=q:w=1.2:g=2.0,"
-        "equalizer=f=2800:t=q:w=1.4:g=1.2,"
+        "highpass=f=75,"
+        "equalizer=f=180:t=q:w=1.2:g=1.8,"
+        "equalizer=f=3200:t=q:w=1.2:g=1.6,"
         "equalizer=f=6800:t=q:w=1.8:g=-1.5,"
-        "acompressor=threshold=-20dB:ratio=2.2:attack=15:release=160:makeup=1.4,"
+        "acompressor=threshold=-18dB:ratio=2.4:attack=12:release=140:makeup=1.7,"
         f"afade=t=in:ss=0:d=0.015,afade=t=out:st={fade_out_st:.3f}:d=0.04,"
         f"apad=whole_dur={final_dur:.3f}"
     )
@@ -768,9 +782,15 @@ def main():
             provider = "silence"
             rel_words: list[dict] = []
             if text:
+                edge_voice = (
+                    "en-US-AvaMultilingualNeural"
+                    if episode_kokoro_voice.startswith(("af_", "bf_"))
+                    else "en-US-AndrewMultilingualNeural"
+                )
                 ok_edge, rel_words = synth_edge_tts(
                     text,
                     cached_wav,
+                    voice=edge_voice,
                     rate=str(prosody["edge_rate"]),
                     pitch=str(prosody["edge_pitch"]),
                 )
