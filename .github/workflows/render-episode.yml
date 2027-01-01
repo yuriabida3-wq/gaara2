@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       episode_id:
-        description: 'Episode folder name (airplane-windows-story, tesla-optimus-v3-review, optimus-gen3-football, optimus-vs-figure03, starship-reusable, etc.)'
+        description: 'Episode folder name (paperclip-to-house-story, airplane-windows-story, tesla-optimus-v3-review, optimus-gen3-football, etc.)'
         required: true
-        default: 'airplane-windows-story'
+        default: 'paperclip-to-house-story'
       mode:
         description: 'preview (fast 24fps draft) or render (full 1080p MP4)'
         type: choice

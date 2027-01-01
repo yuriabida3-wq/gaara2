@@ -149,6 +149,29 @@
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, w, h);
 
+    if (theme.visual_style === 'chalkboard') {
+      // Soft chalk-dust erased clouds for authentic classroom slate texture
+      const clouds = [
+        [w * 0.22, h * 0.28, Math.max(w, h) * 0.36, 0.045],
+        [w * 0.72, h * 0.62, Math.max(w, h) * 0.42, 0.04],
+        [w * 0.48, h * 0.14, Math.max(w, h) * 0.28, 0.032],
+      ];
+      clouds.forEach(([cx, cy, rad, al]) => {
+        const cg = ctx.createRadialGradient(cx, cy, 12, cx, cy, rad);
+        cg.addColorStop(0, `rgba(245, 241, 230, ${al})`);
+        cg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = cg;
+        ctx.fillRect(0, 0, w, h);
+      });
+      // Subtle slate chalk border frame
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(theme.text, 0.14);
+      ctx.lineWidth = 4;
+      ctx.strokeRect(26, 26, w - 52, h - 52);
+      ctx.restore();
+      return;
+    }
+
     // Subtle paper grain dots / faint grid for explainer authenticity
     const gridColor = theme.mode === 'dark' ? 'rgba(255,255,255,0.045)' : 'rgba(30,34,40,0.05)';
     const step = isWhiteboard ? 56 : 72;
@@ -902,6 +925,346 @@
         ctx.fillStyle = red; ctx.font = `700 28px ${fontFam}`;
         ctx.fillText('1954', 142, 128);
       }
+    } else if (diagram === 'red_paperclip') {
+      // Hero gleaming red paperclip gently floating with chalk sparkles + tiny $0.01 tag
+      const bob = Math.sin(t * 2.5) * 8;
+      ctx.save();
+      ctx.translate(0, bob);
+      ctx.rotate(-0.36);
+
+      // Soft chalk halo
+      ctx.fillStyle = hexToRgba(red, 0.16);
+      ctx.beginPath(); ctx.ellipse(0, 0, 120, 68, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Classic double-loop paperclip drawn smoothly
+      ctx.strokeStyle = red;
+      ctx.lineWidth = 18;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-78, 12);
+      ctx.lineTo(42, 12);
+      ctx.arc(42, -16, 28, Math.PI / 2, -Math.PI / 2, true);
+      ctx.lineTo(-96, -44);
+      ctx.arc(-96, 2, 46, -Math.PI / 2, Math.PI / 2, true);
+      ctx.lineTo(86, 48);
+      ctx.arc(86, 12, 36, Math.PI / 2, -Math.PI / 2, true);
+      ctx.lineTo(-34, -24);
+      ctx.stroke();
+
+      // Thin chalk highlight gleam
+      ctx.strokeStyle = hexToRgba('#FFFFFF', 0.45);
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-76, -34); ctx.lineTo(28, -34);
+      ctx.stroke();
+      ctx.restore();
+
+      // Twinkling chalk stars around clip
+      if (beatP > 0.05) {
+        const stars = [[-155, -72], [148, -64], [140, 82], [-168, 86]];
+        stars.forEach(([sx, sy], i) => {
+          const sp = 0.5 + 0.5 * Math.sin(t * 5 + i * 1.7);
+          const sz = (10 + sp * 10) * clamp01(beatP);
+          ctx.strokeStyle = i % 2 === 0 ? teal : ink;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(sx - sz, sy); ctx.lineTo(sx + sz, sy);
+          ctx.moveTo(sx, sy - sz); ctx.lineTo(sx, sy + sz);
+          ctx.stroke();
+        });
+      }
+
+      // Tiny $0.01 chalk badge below
+      ctx.fillStyle = teal;
+      ctx.font = `700 34px ${fontFam}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('$0.01', 0, 134);
+    } else if (diagram === 'trade_chain_early' || diagram === 'trade_chain_big') {
+      // 4 chalk stepping items connected by hopping curved arrows!
+      const items = diagram === 'trade_chain_early'
+        ? [
+            { label: 'CLIP', col: red, draw: () => {
+              ctx.strokeStyle = red; ctx.lineWidth = 8;
+              ctx.beginPath(); ctx.roundRect(-24, -14, 48, 28, 14); ctx.stroke();
+              ctx.beginPath(); ctx.roundRect(-14, -7, 28, 14, 7); ctx.stroke();
+            }},
+            { label: 'FISH PEN', col: teal, draw: () => {
+              ctx.strokeStyle = ink; ctx.lineWidth = 6;
+              ctx.beginPath(); ctx.ellipse(-4, 0, 26, 14, -0.2, 0, Math.PI * 2); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(18, -4); ctx.lineTo(32, -14); ctx.lineTo(30, 8); ctx.closePath(); ctx.stroke();
+              ctx.fillStyle = teal; ctx.beginPath(); ctx.arc(-18, -3, 3.5, 0, Math.PI * 2); ctx.fill();
+            }},
+            { label: 'KNOB', col: teal, draw: () => {
+              ctx.strokeStyle = ink; ctx.lineWidth = 6;
+              ctx.fillStyle = hexToRgba(teal, 0.25);
+              ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.beginPath(); ctx.arc(-6, -6, 6, 0, Math.PI * 2); ctx.stroke();
+            }},
+            { label: 'STOVE', col: red, draw: () => {
+              ctx.strokeStyle = ink; ctx.lineWidth = 6;
+              ctx.strokeRect(-26, -8, 52, 28);
+              ctx.strokeStyle = red; ctx.lineWidth = 5;
+              ctx.beginPath(); ctx.moveTo(-10, -14); ctx.lineTo(-4, -28); ctx.lineTo(2, -14);
+              ctx.moveTo(8, -14); ctx.lineTo(14, -28); ctx.lineTo(20, -14); ctx.stroke();
+            }},
+          ]
+        : [
+            { label: 'SNOWMOB', col: teal, draw: () => {
+              ctx.strokeStyle = ink; ctx.lineWidth = 6;
+              ctx.beginPath(); ctx.moveTo(-30, 14); ctx.lineTo(28, 14); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(-22, 10); ctx.lineTo(-6, -12); ctx.lineTo(18, -4); ctx.lineTo(26, 10); ctx.stroke();
+              ctx.strokeStyle = teal; ctx.beginPath(); ctx.moveTo(14, 14); ctx.quadraticCurveTo(32, 14, 38, 2); ctx.stroke();
+            }},
+            { label: 'GLOBE', col: red, draw: () => {
+              ctx.strokeStyle = ink; ctx.lineWidth = 6;
+              ctx.fillStyle = hexToRgba(teal, 0.2);
+              ctx.beginPath(); ctx.arc(0, -6, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(-18, 18); ctx.lineTo(18, 18); ctx.lineTo(22, 26); ctx.lineTo(-22, 26); ctx.closePath(); ctx.stroke();
+            }},
+            { label: 'MOVIE', col: teal, draw: () => {
+              ctx.strokeStyle = ink; ctx.lineWidth = 6;
+              ctx.strokeRect(-24, -14, 48, 32);
+              ctx.beginPath(); ctx.moveTo(-24, -14); ctx.lineTo(24, -26); ctx.stroke();
+              ctx.fillStyle = red; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(10, 4); ctx.lineTo(-6, 12); ctx.closePath(); ctx.fill();
+            }},
+            { label: 'HOUSE!', col: teal, draw: () => {
+              ctx.strokeStyle = teal; ctx.lineWidth = 7;
+              ctx.beginPath(); ctx.moveTo(-26, -2); ctx.lineTo(0, -26); ctx.lineTo(26, -2); ctx.closePath(); ctx.stroke();
+              ctx.strokeStyle = ink; ctx.strokeRect(-20, -2, 40, 28);
+            }},
+          ];
+
+      const xs = [-205, -68, 68, 205];
+      items.forEach((it, idx) => {
+        const ip = smooth((t - idx * 0.24) / 0.45);
+        if (ip <= 0.01) return;
+        ctx.save();
+        ctx.translate(xs[idx], -12 + (1 - ip) * 26);
+        ctx.globalAlpha = ip;
+        // Soft chalk circle badge
+        ctx.fillStyle = hexToRgba(it.col, 0.16);
+        ctx.strokeStyle = hexToRgba(it.col, 0.65);
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        it.draw();
+        ctx.fillStyle = ink;
+        ctx.font = `700 20px ${fontFam}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(it.label, 0, 76);
+        ctx.restore();
+
+        // Hopping dotted arc to next item
+        if (idx < items.length - 1 && ip > 0.65) {
+          const ap = smooth((t - (idx * 0.24 + 0.18)) / 0.35);
+          ctx.save();
+          ctx.strokeStyle = idx === items.length - 2 ? red : teal;
+          ctx.lineWidth = 4.5;
+          ctx.setLineDash([7, 7]);
+          ctx.globalAlpha = ap;
+          ctx.beginPath();
+          ctx.moveTo(xs[idx] + 36, -54);
+          ctx.quadraticCurveTo((xs[idx] + xs[idx + 1]) / 2, -110, xs[idx + 1] - 36, -54);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+    } else if (diagram === 'value_staircase') {
+      // Escalating chalk staircase from $0.01 -> $100 -> $10K -> $100K+
+      const steps = [
+        { x: -230, w: 96, h: 44, lbl: '1¢', col: red },
+        { x: -116, w: 96, h: 96, lbl: '$100', col: ink },
+        { x: -2, w: 96, h: 152, lbl: '$10K', col: teal },
+        { x: 112, w: 112, h: 210, lbl: 'HOUSE', col: teal },
+      ];
+      const baseY = 104;
+      // Subtle chalk floor baseline separating bars from labels
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(ink, 0.35);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-246, baseY + 3);
+      ctx.lineTo(240, baseY + 3);
+      ctx.stroke();
+      ctx.restore();
+      steps.forEach((st, idx) => {
+        const sp = smooth((t - idx * 0.22) / 0.48);
+        const curH = st.h * easeOutBack(sp);
+        ctx.save();
+        ctx.fillStyle = hexToRgba(st.col === ink ? teal : st.col, idx === 3 ? 0.28 : 0.16);
+        ctx.strokeStyle = st.col;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.roundRect(st.x, baseY - curH, st.w, Math.max(8, curH), 10);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.font = `700 24px ${fontFam}`;
+        ctx.textAlign = 'center';
+        ctx.globalAlpha = clamp01(sp);
+        ctx.fillText(st.lbl, st.x + st.w / 2, baseY + 34);
+        ctx.restore();
+      });
+      // Dramatic sweeping upward chalk arrow cleanly above rising bars
+      sketchArrow(ctx, -210, 32, 165, -142, beatP, red, 8);
+    } else if (diagram === 'trade_scale') {
+      // Animated tipping balance scale: small red clip vs glowing golden dream star!
+      const tilt = -0.14 + smooth(beatP) * 0.34;
+      // Stand
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(0, -56); ctx.lineTo(0, 118);
+      ctx.moveTo(-76, 118); ctx.lineTo(76, 118);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(0, -48);
+      ctx.rotate(tilt);
+      // Beam
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(-175, 0); ctx.lineTo(175, 0); ctx.stroke();
+
+      // Left pan: tiny red dot/paperclip
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-170, 0); ctx.lineTo(-200, 62);
+      ctx.moveTo(-170, 0); ctx.lineTo(-140, 62);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(-170, 62, 34, 0, Math.PI); ctx.stroke();
+      ctx.fillStyle = red;
+      ctx.beginPath(); ctx.arc(-170, 46, 14, 0, Math.PI * 2); ctx.fill();
+
+      // Right pan: glowing star dream value!
+      ctx.strokeStyle = ink;
+      ctx.beginPath();
+      ctx.moveTo(170, 0); ctx.lineTo(140, 62);
+      ctx.moveTo(170, 0); ctx.lineTo(200, 62);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(170, 62, 38, 0, Math.PI); ctx.stroke();
+      // 5-point star
+      ctx.fillStyle = teal;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? 30 : 13;
+        const ang = (i * Math.PI) / 5 - Math.PI / 2;
+        const px = 170 + Math.cos(ang) * rad;
+        const py = 36 + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    } else if (diagram === 'globe_hop') {
+      // Minimalist chalk globe with animated hopping trade pin arcs!
+      ctx.strokeStyle = hexToRgba(ink, 0.72);
+      ctx.lineWidth = 7;
+      ctx.fillStyle = hexToRgba(teal, 0.08);
+      ctx.beginPath(); ctx.arc(0, 8, 126, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Meridian & latitude chalk rings
+      ctx.strokeStyle = hexToRgba(ink, 0.2);
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(0, 8, 56, 126, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 8, 126, 42, 0, 0, Math.PI * 2); ctx.stroke();
+
+      // Trade city pins hopping across the globe
+      const pins = [[-78, -16], [-18, -58], [46, -24], [82, -52]];
+      for (let i = 0; i < pins.length - 1; i++) {
+        const ap = smooth((t - i * 0.25) / 0.45);
+        if (ap <= 0) continue;
+        ctx.save();
+        ctx.strokeStyle = i === 2 ? teal : red;
+        ctx.lineWidth = 5;
+        ctx.setLineDash([8, 8]);
+        ctx.globalAlpha = ap;
+        ctx.beginPath();
+        ctx.moveTo(pins[i][0], pins[i][1]);
+        ctx.quadraticCurveTo((pins[i][0] + pins[i + 1][0]) / 2, -135 + i * 14, pins[i + 1][0], pins[i + 1][1]);
+        ctx.stroke();
+        ctx.restore();
+      }
+      pins.forEach(([px, py], i) => {
+        const pp = easeOutBack(smooth((t - i * 0.2) / 0.4));
+        ctx.fillStyle = i === 3 ? teal : red;
+        ctx.beginPath(); ctx.arc(px, py, 10 * pp, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = ink;
+      ctx.font = `700 24px ${fontFam}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('14 TRADES · 1 YEAR', 0, 162);
+    } else if (diagram === 'house_reveal') {
+      // Cozy celebratory hand-drawn 2-story house with glowing windows + chimney smoke!
+      const pop = easeOutBack(smooth(t / 0.65));
+      ctx.save();
+      ctx.translate(0, 16);
+      ctx.scale(pop, pop);
+
+      // Ground chalk line
+      ctx.strokeStyle = hexToRgba(ink, 0.55);
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(-210, 112); ctx.lineTo(210, 112); ctx.stroke();
+
+      // Chimney + animated smoke puffs
+      ctx.fillStyle = theme.bg;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 7;
+      ctx.fillRect(62, -124, 34, 68);
+      ctx.strokeRect(62, -124, 34, 68);
+      for (let s0 = 0; s0 < 3; s0++) {
+        const prog = ((t * 0.8 + s0 * 0.33) % 1);
+        ctx.fillStyle = hexToRgba(ink, 0.28 * (1 - prog));
+        ctx.beginPath();
+        ctx.arc(79 + Math.sin(t * 2.5 + s0) * 14 + prog * 18, -138 - prog * 68, 10 + prog * 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // House main 2-story body
+      ctx.fillStyle = hexToRgba(ink, 0.06);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.roundRect(-124, -46, 248, 158, 6); ctx.fill(); ctx.stroke();
+
+      // Pitched roof (opaque slate backing cleanly hides chimney base beneath tint)
+      ctx.beginPath(); ctx.moveTo(-152, -40); ctx.lineTo(0, -142); ctx.lineTo(152, -40); ctx.closePath();
+      ctx.fillStyle = theme.bg;
+      ctx.fill();
+      ctx.fillStyle = hexToRgba(red, 0.3);
+      ctx.strokeStyle = red;
+      ctx.lineWidth = 8;
+      ctx.fill(); ctx.stroke();
+
+      // Warm glowing yellow/gold windows (4 panes)
+      const wins = [[-88, -20], [36, -20], [-88, 42]];
+      wins.forEach(([wx, wy]) => {
+        ctx.fillStyle = hexToRgba(teal, 0.48 + 0.18 * Math.sin(t * 3));
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 5;
+        ctx.fillRect(wx, wy, 52, 42);
+        ctx.strokeRect(wx, wy, 52, 42);
+        ctx.beginPath(); ctx.moveTo(wx + 26, wy); ctx.lineTo(wx + 26, wy + 42);
+        ctx.moveTo(wx, wy + 21); ctx.lineTo(wx + 52, wy + 21); ctx.stroke();
+      });
+
+      // Front door
+      ctx.fillStyle = hexToRgba(red, 0.4);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.roundRect(38, 36, 52, 76, [18, 18, 0, 0]); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = teal;
+      ctx.beginPath(); ctx.arc(78, 76, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Celebratory confetti bursts on beat!
+      if (beatP > 0.05) {
+        const bursts = [[-170, -110], [176, -98], [-192, 10], [192, -6], [0, -168]];
+        bursts.forEach(([bx, by], idx) => {
+          ctx.fillStyle = idx % 2 === 0 ? teal : red;
+          ctx.globalAlpha = clamp01(beatP);
+          ctx.beginPath();
+          ctx.arc(bx, by + Math.sin(t * 4 + idx) * 6, 7 + (idx % 2) * 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      ctx.restore();
     }
 
     ctx.restore();
