@@ -1,0 +1,439 @@
+{
+  "id": "tesla-optimus-v3-review",
+  "slug": "tesla-optimus-v3-review",
+  "title": "Tesla Killed Two Cars for Optimus V3 — Worth the Hype?",
+  "topic": "Tesla Optimus Gen 3 / V3 Release Review vs Figure 03 & Electric Atlas",
+  "format": "long",
+  "accent": "#DC2626",
+  "visual_engine": "stickman",
+  "theme": {
+    "name": "Warm Paper Engineering Review",
+    "mode": "light",
+    "bg": "#FAF7F2",
+    "surface": "#EFEAE0",
+    "text": "#171B22",
+    "muted": "#5B6370",
+    "accent": "#DC2626",
+    "accent2": "#0F766E",
+    "font_style": "clean",
+    "visual_style": "stickman_minimal"
+  },
+  "backdrop_theme": "studio",
+  "style_blueprint": "deep_explainer",
+  "voice_mode": "synthetic_disclosed",
+  "signature_test": "The Hype vs Factory Reality Check",
+  "creator_pov": "Tearing down the Model S and X line in 46 days proves Tesla is dead serious about Optimus V3 — yet fragile five-finger hands, teleoperation doubts, and no real retail price keep consumer hype far ahead of late-2027 factory reality.",
+  "community_prompt": "Be honest: if Tesla leases Optimus V3 around a $20K-$30K scale target after 2027, would you actually trust one in your house or workshop? Drop your answer below.",
+  "is_demo": false,
+  "target_audience": "Tech fans, EV watchers, and everyday viewers curious whether Tesla's new Optimus V3 robot is real progress or overpromised hype",
+  "open_loop": "Tesla wiped out two flagship cars to build Optimus V3 — what actually changed, how does it beat or lose to rivals, and why shouldn't you trust pre-order links today?",
+  "payoff_scene_id": "s12-verdict",
+  "sources": [
+    {
+      "id": "s1",
+      "label": "Tesla winds down Model S and X at Fremont to build Optimus line",
+      "publisher": "TechCrunch / Thomasnet",
+      "url": "https://techcrunch.com/",
+      "published_at": "2026-05"
+    },
+    {
+      "id": "s2",
+      "label": "Tesla Optimus Gen 3 early production, AI5 chip & 22-25 DoF hand updates",
+      "publisher": "RoboPulse / Humanoid Guide",
+      "url": "https://robopulse.net/",
+      "published_at": "2026"
+    },
+    {
+      "id": "s3",
+      "label": "Optimus pricing guidance ($20K-$30K target), no public pre-orders, late-2027 leasing",
+      "publisher": "BotInfo / Robotics Center",
+      "url": "https://botinfo.ai/",
+      "published_at": "2026"
+    },
+    {
+      "id": "s4",
+      "label": "Humanoid spec comparison: Figure 03 vs Electric Atlas vs Tesla Optimus",
+      "publisher": "Figure AI / Boston Dynamics",
+      "url": "https://www.figure.ai/",
+      "published_at": "2026"
+    },
+    {
+      "id": "s5",
+      "label": "Optimus V3 hand manufacturing bottlenecks, sensing gloves & teleoperation debate",
+      "publisher": "PCMag / The Next Web / The Information",
+      "url": "https://www.pcmag.com/",
+      "published_at": "2026"
+    }
+  ],
+  "packaging": {
+    "title_options": [
+      "Tesla Killed Two Cars for Optimus V3 — Worth the Hype?",
+      "The Truth About the New Tesla Optimus Robot (Price, Catch & Rivals)",
+      "I Checked the New Tesla Optimus V3 — Here's What They Didn't Tell You"
+    ],
+    "thumbnail_text": "WORTH THE HYPE?",
+    "description": "Tesla literally cleared the Model S and Model X assembly line in Fremont in 46 days to build Optimus V3. Here's the honest breakdown of what actually changed, the new ~22-25 DoF hands and AI5 chip, how Optimus stacks up against Figure 03 and Boston Dynamics' electric Atlas, the brutal hand-durability catch, and why you should ignore fake pre-order websites.\n\nSources:\n- Fremont Model S/X transition (May 2026): TechCrunch / Thomasnet\n- Optimus Gen 3 hardware notes: RoboPulse / Humanoid Guide\n- Pricing, leasing & fake pre-order notice: BotInfo / Robotics Center\n- Rivals: Figure AI & Boston Dynamics commercial electric Atlas\n- Hand bottleneck & teleoperation analysis: PCMag / The Next Web / The Information",
+    "tags": [
+      "Tesla Optimus V3",
+      "Tesla Optimus Gen 3",
+      "Tesla Robot Review",
+      "Elon Musk Robot",
+      "Humanoid Robots 2026",
+      "Figure 03",
+      "Boston Dynamics Atlas",
+      "Optimus Price"
+    ],
+    "ai_disclosure_note": "Narration uses an AI voice. Script cites publicly reported 2026 robotics news and specs; Tesla has not published a full retail spec sheet or price for Optimus V3."
+  },
+  "scenes": [
+    {
+      "id": "s01-hook",
+      "type": "hook_slam",
+      "duration_sec": 9.0,
+      "chapter": "Cold Open",
+      "export_short": true,
+      "short_hook": "TESLA KILLED 2 CARS FOR THIS",
+      "backdrop_theme": "studio",
+      "broll_query": "humanoid robot walking dramatic",
+      "voice_style": "Sharp, curious, direct — grabs attention fast with zero hype tone",
+      "sfx": "impact",
+      "stickman_pose": "shocked",
+      "icon": "robot",
+      "visual_cue": "KILLED TWO CARS",
+      "anchor_word": "killed",
+      "source_ids": ["s1"],
+      "narration": "Tesla literally killed the Model S and Model X to build this robot. But before you believe the hype, here's what they didn't show.",
+      "data": {
+        "eyebrow": "OPTIMUS V3 · HONEST REVIEW",
+        "headline": "KILLED TWO CARS",
+        "subline": "Model S & X retired for a robot line",
+        "stakes": "Real leap or clever demo?"
+      }
+    },
+    {
+      "id": "s02-teardown",
+      "type": "big_stat",
+      "duration_sec": 8.5,
+      "chapter": "The Fremont Bet",
+      "export_short": true,
+      "short_hook": "46 DAYS TO BARE CONCRETE",
+      "backdrop_theme": "studio",
+      "broll_query": "car factory assembly line",
+      "voice_style": "Grounded amazement, brisk clear pace",
+      "sfx": "riser",
+      "stickman_pose": "pointing",
+      "icon": "factory",
+      "visual_cue": "46-DAY TEARDOWN",
+      "anchor_word": "forty-six",
+      "source_ids": ["s1"],
+      "narration": "In May twenty twenty-six, Tesla cleared its Fremont car line down to bare concrete in just forty-six days to build Optimus instead.",
+      "data": {
+        "eyebrow": "FREMONT, CALIFORNIA",
+        "headline": "46-DAY TEARDOWN",
+        "stat_prefix": "",
+        "stat_value": 46,
+        "stat_suffix": " days",
+        "stat_decimals": 0,
+        "stat_label": "To gut the Model S & X assembly line",
+        "ring_percent": 88,
+        "subline": "Final luxury cars rolled off in May 2026"
+      }
+    },
+    {
+      "id": "s03-scale-goal",
+      "type": "headline_zoom",
+      "duration_sec": 8.5,
+      "chapter": "The 1M Robot Plan",
+      "export_short": false,
+      "backdrop_theme": "ai",
+      "broll_query": "modern mega factory interior",
+      "voice_style": "Steady, conversational storytelling",
+      "sfx": "whoosh",
+      "stickman_pose": "thinking",
+      "icon": "chart_up",
+      "visual_cue": "1 MILLION GOAL",
+      "anchor_word": "million",
+      "source_ids": ["s1", "s2"],
+      "narration": "That's a huge bet. Their Fremont line is aimed at one million robots a year, with a second massive factory planned in Texas.",
+      "data": {
+        "eyebrow": "MASS PRODUCTION TARGET",
+        "publication": "Manufacturing Reports",
+        "article_date": "2026",
+        "headline": "1M Robots A Year",
+        "excerpt": "Early low-volume units are already rolling off Fremont for internal testing, with a larger Texas robotics line planned next.",
+        "highlight_phrase": "one million robots a year"
+      }
+    },
+    {
+      "id": "s04-bumper",
+      "type": "chapter_bumper",
+      "duration_sec": 3.8,
+      "chapter": "Under the Hood",
+      "export_short": false,
+      "backdrop_theme": "studio",
+      "voice_style": "Clean, punchy pivot",
+      "sfx": "impact",
+      "stickman_pose": "pointing",
+      "icon": "bolt",
+      "visual_cue": "REAL UPGRADES",
+      "anchor_word": "flashy",
+      "source_ids": [],
+      "narration": "Now let's look past the flashy demo video.",
+      "data": {
+        "chapter_number": "02",
+        "eyebrow": "INSIDE OPTIMUS V3",
+        "headline": "PAST THE DEMO",
+        "subline": "Hands · Chip · Real Specs"
+      }
+    },
+    {
+      "id": "s05-hands",
+      "type": "big_stat",
+      "duration_sec": 8.8,
+      "chapter": "Gen 3 Hands",
+      "export_short": true,
+      "short_hook": "25 MOTORS IN ONE HAND",
+      "backdrop_theme": "ai",
+      "broll_query": "robotic hand mechanical fingers",
+      "voice_style": "Clear, impressed, natural emphasis on fingers and tendons",
+      "sfx": "ping",
+      "stickman_pose": "pointing",
+      "icon": "target",
+      "visual_cue": "NEW V3 HANDS",
+      "anchor_word": "hands",
+      "source_ids": ["s2"],
+      "narration": "The biggest upgrade on Gen three is the hands. Roughly twenty-two to twenty-five motors and tendons packed into each wrist and forearm.",
+      "data": {
+        "eyebrow": "GEN 3 HARDWARE LEAP",
+        "headline": "NEW V3 HANDS",
+        "stat_prefix": "",
+        "stat_value": 25,
+        "stat_suffix": " DoF",
+        "stat_decimals": 0,
+        "stat_label": "Reported actuators & tendon range",
+        "ring_percent": 92,
+        "subline": "Built for delicate & heavy grip"
+      }
+    },
+    {
+      "id": "s06-brain",
+      "type": "evidence_pan",
+      "duration_sec": 8.8,
+      "chapter": "The AI5 Brain",
+      "export_short": false,
+      "backdrop_theme": "ai",
+      "broll_query": "ai microchip processor board",
+      "voice_style": "Relaxed explainer tone, easy to follow",
+      "sfx": "whoosh",
+      "stickman_pose": "thinking",
+      "icon": "brain",
+      "visual_cue": "AI5 ONBOARD CHIP",
+      "anchor_word": "chip",
+      "source_ids": ["s2"],
+      "narration": "Inside, Tesla runs its custom AI five chip for onboard vision. The goal? Watch, pick up parts, and recover without a script.",
+      "data": {
+        "eyebrow": "LOCAL AUTONOMY STACK",
+        "headline": "AI5 ONBOARD BRAIN",
+        "caption": "Cameras + local neural nets instead of pre-programmed paths",
+        "highlights": [
+          "Custom Tesla AI5 chip",
+          "Pure camera vision loop",
+          "Built for unscripted recovery"
+        ]
+      }
+    },
+    {
+      "id": "s07-vs-figure",
+      "type": "vs_battle",
+      "duration_sec": 9.5,
+      "chapter": "Optimus vs Figure 03",
+      "export_short": true,
+      "short_hook": "OPTIMUS V3 VS FIGURE 03",
+      "backdrop_theme": "finance",
+      "broll_query": "two robots futuristic lab",
+      "voice_style": "Balanced, sharp analyst vibe",
+      "sfx": "impact",
+      "stickman_pose": "pointing",
+      "icon": "scale",
+      "visual_cue": "VS FIGURE 03",
+      "anchor_word": "Figure",
+      "source_ids": ["s4"],
+      "narration": "Compare that to Figure zero-three. Figure pushes soft skin, three-gram fingertip touch, and five-hour battery life. Optimus bets on raw car-factory scale.",
+      "data": {
+        "eyebrow": "HEAD TO HEAD",
+        "headline": "VS FIGURE 03",
+        "left": {
+          "name": "Optimus V3",
+          "subtitle": "Fremont scale + AI5",
+          "metric_label": "TARGET PRICE",
+          "value": "$25K",
+          "max_value": 50,
+          "unit": " est",
+          "winner": false
+        },
+        "right": {
+          "name": "Figure 03",
+          "subtitle": "3g touch + Helix AI",
+          "metric_label": "BATTERY LIFE",
+          "value": 5,
+          "max_value": 6,
+          "unit": " hrs",
+          "winner": true
+        },
+        "verdict": "Factory scale vs delicate home-ready touch"
+      }
+    },
+    {
+      "id": "s08-race",
+      "type": "bench_race",
+      "duration_sec": 9.5,
+      "chapter": "The Big 3 Race",
+      "export_short": false,
+      "backdrop_theme": "studio",
+      "broll_query": "industrial robot lifting heavy",
+      "voice_style": "Energetic breakdown comparing all three robots",
+      "sfx": "whoosh",
+      "stickman_pose": "celebrating",
+      "icon": "chart_up",
+      "visual_cue": "ATLAS LEADS STRENGTH",
+      "anchor_word": "Atlas",
+      "source_ids": ["s4"],
+      "narration": "Put all three side by side. Boston Dynamics' electric Atlas crushes heavy lifting with fifty-six joints, thirty-kilo payloads, and three-minute battery swaps.",
+      "data": {
+        "eyebrow": "2026 HUMANOID RACE",
+        "headline": "WHO WINS RAW SPECS?",
+        "subline": "Published platform specs (sustained industrial build)",
+        "rows": [
+          {
+            "label": "Electric Atlas (Joints)",
+            "value": 56,
+            "max_value": 60,
+            "unit": "DoF",
+            "highlight": true,
+            "note": "30 kg load · 3m swap"
+          },
+          {
+            "label": "Figure 03 (Joints)",
+            "value": 44,
+            "max_value": 60,
+            "unit": "DoF",
+            "highlight": false,
+            "note": "3g touch · wireless dock"
+          },
+          {
+            "label": "Optimus Body (Est.)",
+            "value": 28,
+            "max_value": 60,
+            "unit": "act",
+            "highlight": false,
+            "note": "+22-25 hand motors"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s09-catch",
+      "type": "terminal_demo",
+      "duration_sec": 10.0,
+      "chapter": "The Brutal Catch",
+      "export_short": false,
+      "backdrop_theme": "finance",
+      "broll_query": "engineer repairing robotic arm",
+      "voice_style": "Honest, skeptical, plain-English realism",
+      "sfx": "warning",
+      "stickman_pose": "shrug",
+      "icon": "warning",
+      "visual_cue": "THE REAL CATCH",
+      "anchor_word": "catch",
+      "source_ids": ["s5"],
+      "narration": "Here's the brutal catch. Those five-finger hands break easily under factory wear, touch sensors fail, and skeptics still question how much uses human teleoperation.",
+      "data": {
+        "eyebrow": "REALITY CHECK",
+        "headline": "THE REAL CATCH",
+        "prompt_cmd": "optimus-v3 --reality-check",
+        "terminal_lines": [
+          "Hand assembly : #1 factory bottleneck",
+          "Touch sensors : Swapped for sensing gloves",
+          "Autonomy gap  : Relies on human teleop data",
+          "Retail specs  : Still not officially published"
+        ],
+        "output_badge": "HARD TO SCALE",
+        "caveat": "Impressive demos do not equal durable 24/7 factory hands or fully generalized AI yet."
+      }
+    },
+    {
+      "id": "s10-scam-alert",
+      "type": "tweet_card",
+      "duration_sec": 9.2,
+      "chapter": "Price & Scam Warning",
+      "export_short": false,
+      "backdrop_theme": "studio",
+      "broll_query": "smartphone warning message",
+      "voice_style": "Helpful friend warning viewers clearly",
+      "sfx": "ping",
+      "stickman_pose": "shocked",
+      "icon": "cross",
+      "visual_cue": "NO PRE-ORDERS",
+      "anchor_word": "pre-order",
+      "source_ids": ["s3"],
+      "narration": "And don't fall for fake pre-order sites. Tesla has zero public waitlist, no official retail price, and plans to lease robots first.",
+      "data": {
+        "eyebrow": "BUYER WARNING",
+        "headline": "NO PRE-ORDERS YET",
+        "author": "Consumer Check",
+        "handle": "@techpulse_audit",
+        "quote": "There is NO official Tesla Optimus waitlist or deposit page. $20K-$30K is only a long-term mass-production target — early external units will likely be leased.",
+        "metric": "0 public order pages"
+      }
+    },
+    {
+      "id": "s11-timeline",
+      "type": "timeline_node",
+      "duration_sec": 8.5,
+      "chapter": "When You Get One",
+      "export_short": false,
+      "backdrop_theme": "studio",
+      "broll_query": "calendar timeline clock technology",
+      "voice_style": "Calm, concise roadmap summary",
+      "sfx": "whoosh",
+      "stickman_pose": "pointing",
+      "icon": "clock",
+      "visual_cue": "LATE 2027 TARGET",
+      "anchor_word": "twenty-seven",
+      "source_ids": ["s1", "s3"],
+      "narration": "Right now, early Fremont units work strictly inside Tesla factories. Outside commercial deliveries aren't targeted until the end of twenty twenty-seven.",
+      "data": {
+        "eyebrow": "REALISTIC TIMELINE",
+        "headline": "WHEN IT SHIPS",
+        "steps": [
+          { "date": "May 2026", "title": "Fremont Line", "active": false },
+          { "date": "Late 2026", "title": "Internal Tests", "active": true },
+          { "date": "End 2027", "title": "Partner Leases", "active": false }
+        ]
+      }
+    },
+    {
+      "id": "s12-verdict",
+      "type": "hook_slam",
+      "duration_sec": 8.8,
+      "chapter": "Final Verdict",
+      "export_short": false,
+      "backdrop_theme": "studio",
+      "broll_query": "futuristic robot silhouette clean",
+      "voice_style": "Warm, direct closing question to spark comments",
+      "sfx": "impact",
+      "stickman_pose": "thinking",
+      "icon": "lightbulb",
+      "visual_cue": "WOULD YOU BUY?",
+      "anchor_word": "home",
+      "source_ids": ["s1", "s3", "s5"],
+      "narration": "My take? The hardware leap is real, the price isn't here yet. Would you actually put one in your home? Tell me below.",
+      "data": {
+        "eyebrow": "THE VERDICT",
+        "headline": "WOULD YOU BUY?",
+        "subline": "Real factory progress · Early hype pricing",
+        "stakes": "Drop your take in the comments"
+      }
+    }
+  ]
+}
