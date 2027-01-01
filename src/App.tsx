@@ -64,11 +64,15 @@ export default function App() {
 
   const handleLoadWorkspaceEpisode = async (id: string) => {
     try {
-      const resp = await fetch(`/api/episodes/${encodeURIComponent(id)}`);
-      if (!resp.ok) return;
-      const data = await resp.json();
-      if (data.episode) {
-        handleLoadEpisode(data.episode);
+      const [epResp, reelResp] = await Promise.all([
+        fetch(`/api/episodes/${encodeURIComponent(id)}`),
+        fetch(`/api/reels/${encodeURIComponent(id)}`),
+      ]);
+      const epData = epResp.ok ? await epResp.json() : null;
+      const reelData = reelResp.ok ? await reelResp.json() : null;
+      if (epData?.episode) {
+        const merged = reelData?.html ? { ...epData.episode, reel_html: reelData.html } : epData.episode;
+        handleLoadEpisode(merged);
         setActiveView('timeline');
       }
     } catch {

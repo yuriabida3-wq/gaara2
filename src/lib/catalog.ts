@@ -273,6 +273,14 @@ export const KNOWN_CITIES: Record<string, { lat: number; lon: number; label: str
   tokyo: { lat: 35.6762, lon: 139.6503, label: 'Tokyo' },
   taipei: { lat: 25.033, lon: 121.5654, label: 'Taipei' },
   dubai: { lat: 25.2048, lon: 55.2708, label: 'Dubai' },
+  riyadh: { lat: 24.7136, lon: 46.6753, label: 'Riyadh' },
+  jeddah: { lat: 21.4858, lon: 39.1925, label: 'Jeddah' },
+  khartoum: { lat: 15.5007, lon: 32.5599, label: 'Khartoum' },
+  kabul: { lat: 34.5553, lon: 69.2075, label: 'Kabul' },
+  jalalabad: { lat: 34.4341, lon: 70.4477, label: 'Jalalabad' },
+  peshawar: { lat: 34.0151, lon: 71.5249, label: 'Peshawar' },
+  islamabad: { lat: 33.6844, lon: 73.0479, label: 'Islamabad' },
+  abbottabad: { lat: 34.1688, lon: 73.2215, label: 'Abbottabad' },
   mars: { lat: 0, lon: 0, label: 'Mars' },
 };
 

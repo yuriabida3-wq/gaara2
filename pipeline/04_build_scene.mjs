@@ -717,6 +717,7 @@ function main() {
       duration,
       isVertical,
       assetsDir: args.assets ? path.resolve(args.assets) : '',
+      footageDir: args.footage ? path.resolve(args.footage) : '',
       outDir,
     });
     console.log(`[build_scene] Compiled hybrid ${scene.id} -> ${htmlPath} (${width}x${height}, ${duration.toFixed(2)}s)`);

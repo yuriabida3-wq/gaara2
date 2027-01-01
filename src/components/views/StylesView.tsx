@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { Check, Volume2 } from 'lucide-react';
 import type { Episode, MusicMood, StylePackId, TtsEngine } from '../../types/episode.ts';
 import { FREE_VOICE_OPTIONS, STYLE_PACK_LIST } from '../../lib/styles.ts';
@@ -10,7 +11,10 @@ interface StylesViewProps {
 
 export function StylesView({ episode, onUpdateEpisode }: StylesViewProps) {
   const activePackId = episode.style_pack || 'editorial_news';
-  const activeVoice = episode.voice_profile || { engine: 'edge' as TtsEngine, voice_id: 'en-US-AndrewNeural', speed: 1.03 };
+  const activeVoice = episode.voice_profile || { engine: 'gemini' as TtsEngine, voice_id: 'Charon', speed: 1.03 };
+  const [auditioningId, setAuditioningId] = useState<string | null>(null);
+  const [auditionNote, setAuditionNote] = useState<string>('');
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const handleSelectPack = (id: StylePackId) => {
     const sp = STYLE_PACK_LIST.find((p) => p.id === id);
@@ -47,12 +51,9 @@ export function StylesView({ episode, onUpdateEpisode }: StylesViewProps) {
     });
   };
 
-  const handleAuditionLocal = (voiceId: string) => {
+  const speakBrowserFallback = (voiceId: string, sample: string) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
-    const sample =
-      episode.scenes[0]?.narration?.slice(0, 140) ||
-      'Here is how this voice sounds with crisp documentary pacing.';
     const u = new SpeechSynthesisUtterance(sample);
     u.rate = activeVoice.speed || 1.03;
     const voices = window.speechSynthesis.getVoices();
@@ -66,6 +67,47 @@ export function StylesView({ episode, onUpdateEpisode }: StylesViewProps) {
       ) || voices.find((v) => /^en/i.test(v.lang));
     if (match) u.voice = match;
     window.speechSynthesis.speak(u);
+  };
+
+  const handleAudition = async (engine: TtsEngine, voiceId: string) => {
+    const sample =
+      episode.scenes[0]?.narration?.slice(0, 220) ||
+      'Here is how this voice sounds with warm human studio pacing.';
+    setAuditionNote('');
+    if (engine === 'gemini') {
+      setAuditioningId(voiceId);
+      try {
+        const resp = await fetch('/api/tts-audition', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: sample,
+            voice: voiceId,
+            voiceStyle: episode.scenes[0]?.voice_style || '',
+          }),
+        });
+        const data = await resp.json();
+        if (resp.ok && data.audioBase64) {
+          const bin = atob(data.audioBase64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' });
+          const url = URL.createObjectURL(blob);
+          if (!audioRef.current) audioRef.current = new Audio();
+          audioRef.current.src = url;
+          await audioRef.current.play();
+          setAuditionNote(`Playing real Gemini ${voiceId} (${data.model || 'gemini-3.8-flash-tts'}).`);
+          setAuditioningId(null);
+          return;
+        }
+        setAuditionNote(data.error || 'Server GEMINI_API_KEY not set — playing browser preview fallback.');
+      } catch {
+        setAuditionNote('Playing browser preview fallback.');
+      } finally {
+        setAuditioningId(null);
+      }
+    }
+    speakBrowserFallback(voiceId, sample);
   };
 
   return (
@@ -186,16 +228,20 @@ export function StylesView({ episode, onUpdateEpisode }: StylesViewProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleAuditionLocal(v.voice_id)}
-                  className="w-8 h-8 rounded-lg bg-[#0B0E14] border border-[#1F2737] hover:border-[#F59E0B] flex items-center justify-center text-[#CBD5E1] shrink-0 cursor-pointer"
-                  title="Quick voice sample"
+                  disabled={auditioningId === v.voice_id}
+                  onClick={() => handleAudition(v.engine, v.voice_id)}
+                  className="w-8 h-8 rounded-lg bg-[#0B0E14] border border-[#1F2737] hover:border-[#F59E0B] disabled:opacity-50 flex items-center justify-center text-[#CBD5E1] shrink-0 cursor-pointer"
+                  title={v.engine === 'gemini' ? 'Audition Gemini voice' : 'Quick voice sample'}
                 >
-                  <Volume2 className="w-3.5 h-3.5" />
+                  <Volume2 className={`w-3.5 h-3.5 ${auditioningId === v.voice_id ? 'animate-pulse text-[#F59E0B]' : ''}`} />
                 </button>
               </div>
             );
           })}
         </div>
+        {auditionNote && (
+          <p className="text-xs text-[#94A3B8]">{auditionNote}</p>
+        )}
       </section>
 
       {/* Music Mood */}

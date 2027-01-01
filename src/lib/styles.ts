@@ -37,16 +37,20 @@ export const FREE_VOICE_OPTIONS: Array<{
   tone: string;
   cost: string;
 }> = [
-  { engine: 'edge', voice_id: 'en-US-AndrewNeural', label: 'Andrew (Warm Doc)', tone: 'Clear US documentary narrator', cost: 'Free · Exact word timing' },
-  { engine: 'edge', voice_id: 'en-US-GuyNeural', label: 'Guy (News Anchor)', tone: 'Punchy broadcast news pace', cost: 'Free · Exact word timing' },
-  { engine: 'edge', voice_id: 'en-GB-RyanNeural', label: 'Ryan (British Analyst)', tone: 'Calm BBC-style explainer', cost: 'Free · Exact word timing' },
-  { engine: 'edge', voice_id: 'en-KE-ChilembaNeural', label: 'Chilemba (Kenyan Male)', tone: 'Authentic East African English', cost: 'Free · Exact word timing' },
-  { engine: 'edge', voice_id: 'en-KE-AsiliaNeural', label: 'Asilia (Kenyan Female)', tone: 'Clear East African English', cost: 'Free · Exact word timing' },
-  { engine: 'edge', voice_id: 'en-US-AvaNeural', label: 'Ava (Storyteller)', tone: 'Engaging conversational pace', cost: 'Free · Exact word timing' },
-  { engine: 'kokoro', voice_id: 'am_michael', label: 'Kokoro Michael (Offline)', tone: 'Deep studio US male', cost: 'Free · Whisper word-aligned' },
-  { engine: 'kokoro', voice_id: 'af_heart', label: 'Kokoro Heart (Offline)', tone: 'Warm clear storyteller', cost: 'Free · Whisper word-aligned' },
-  { engine: 'kokoro', voice_id: 'bm_george', label: 'Kokoro George (Offline)', tone: 'Crisp UK narrator', cost: 'Free · Whisper word-aligned' },
-  { engine: 'gemini', voice_id: 'Charon', label: 'Gemini Charon (Optional)', tone: 'Requires GEMINI_API_KEY', cost: 'Paid/Quota optional' },
+  { engine: 'gemini', voice_id: 'Charon', label: 'Gemini Charon (Warm Doc)', tone: 'Human studio mic · warm & thoughtful', cost: 'Gemini API · Natural human tone' },
+  { engine: 'gemini', voice_id: 'Fenrir', label: 'Gemini Fenrir (Deep Analyst)', tone: 'Crisp documentary narrator', cost: 'Gemini API · Natural human tone' },
+  { engine: 'gemini', voice_id: 'Kore', label: 'Gemini Kore (Clear Explainer)', tone: 'Expressive upbeat storyteller', cost: 'Gemini API · Natural human tone' },
+  { engine: 'gemini', voice_id: 'Puck', label: 'Gemini Puck (Lively Creator)', tone: 'Fast conversational creator vibe', cost: 'Gemini API · Natural human tone' },
+  { engine: 'gemini', voice_id: 'Zephyr', label: 'Gemini Zephyr (Calm Host)', tone: 'Smooth reflective narration', cost: 'Gemini API · Natural human tone' },
+  { engine: 'edge', voice_id: 'en-US-AndrewNeural', label: 'Edge Andrew (Keyless)', tone: 'Clear US documentary narrator', cost: 'Free keyless · Exact word timing' },
+  { engine: 'edge', voice_id: 'en-US-GuyNeural', label: 'Edge Guy (Keyless)', tone: 'Punchy broadcast news pace', cost: 'Free keyless · Exact word timing' },
+  { engine: 'edge', voice_id: 'en-GB-RyanNeural', label: 'Edge Ryan (UK Keyless)', tone: 'Calm British explainer', cost: 'Free keyless · Exact word timing' },
+  { engine: 'edge', voice_id: 'en-KE-ChilembaNeural', label: 'Edge Chilemba (Kenyan Male)', tone: 'Authentic East African English', cost: 'Free keyless · Exact word timing' },
+  { engine: 'edge', voice_id: 'en-KE-AsiliaNeural', label: 'Edge Asilia (Kenyan Female)', tone: 'Clear East African English', cost: 'Free keyless · Exact word timing' },
+  { engine: 'edge', voice_id: 'en-US-AvaNeural', label: 'Edge Ava (Keyless)', tone: 'Engaging conversational pace', cost: 'Free keyless · Exact word timing' },
+  { engine: 'kokoro', voice_id: 'am_michael', label: 'Kokoro Michael (Offline)', tone: 'Deep studio US male', cost: 'Free offline · Whisper aligned' },
+  { engine: 'kokoro', voice_id: 'af_heart', label: 'Kokoro Heart (Offline)', tone: 'Warm clear storyteller', cost: 'Free offline · Whisper aligned' },
+  { engine: 'kokoro', voice_id: 'bm_george', label: 'Kokoro George (Offline)', tone: 'Crisp UK narrator', cost: 'Free offline · Whisper aligned' },
 ];
 
 export const STYLE_PACKS: Record<StylePackId, StylePack> = {

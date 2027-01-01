@@ -8,6 +8,7 @@ import {
   Copy,
   Check,
   Lock,
+  Terminal,
 } from 'lucide-react';
 import type { Episode } from '../../types/episode.ts';
 import {
@@ -17,6 +18,7 @@ import {
   validateEpisode,
 } from '../../lib/validate.ts';
 import { episodeToStoryScript } from '../../lib/storyScript.ts';
+import { compileEpisodeToHtmlReel } from '../../lib/compileHtmlReel.ts';
 
 interface ExportViewProps {
   episode: Episode;
@@ -45,11 +47,18 @@ export function ExportView({ episode, onRefreshWorkspaceEpisodes }: ExportViewPr
   });
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
-  const [copiedCmd, setCopiedCmd] = useState(false);
+  const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
 
   const report = useMemo(() => validateEpisode(episode), [episode]);
   const vp = episode.voice_profile;
   const cleanSlug = repoSlug.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+
+  const htmlReelOutput = useMemo(
+    () =>
+      episode.reel_html ||
+      compileEpisodeToHtmlReel(episode, episode.format === 'short' ? '9:16' : '16:9'),
+    [episode]
+  );
 
   const handleRepoChange = (val: string) => {
     setRepoSlug(val);
@@ -64,14 +73,23 @@ export function ExportView({ episode, onRefreshWorkspaceEpisodes }: ExportViewPr
     setSaving(true);
     setSaveMessage('');
     try {
-      const resp = await fetch('/api/episodes/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ episode }),
-      });
-      const data = await resp.json();
-      if (resp.ok) {
-        setSaveMessage(`Saved to workspace: episodes/${data.id || episode.id}/episode.json`);
+      const [epResp, reelResp] = await Promise.all([
+        fetch('/api/episodes/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ episode }),
+        }),
+        fetch('/api/reels/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: episode.id, html: htmlReelOutput }),
+        }),
+      ]);
+      const data = await epResp.json();
+      if (epResp.ok && reelResp.ok) {
+        setSaveMessage(
+          `Saved episodes/${data.id || episode.id}/episode.json and reel.html`
+        );
         onRefreshWorkspaceEpisodes();
       } else {
         setSaveMessage(data.error || 'Could not save episode.');
@@ -83,13 +101,14 @@ export function ExportView({ episode, onRefreshWorkspaceEpisodes }: ExportViewPr
     }
   };
 
-  const renderCommand = `gh workflow run render-episode.yml -f episode_id=${episode.id} -f aspect=both -f visual_engine=hybrid -f tts_engine=${vp?.engine === 'kokoro' ? 'kokoro' : 'edge'} -f tts_voice=${vp?.voice_id || 'en-US-AndrewNeural'}`;
+  const localCmd = `npm run render:local -- episodes/${episode.id} --aspect ${episode.format === 'short' ? '9:16' : '16:9'} --tts ${vp?.engine || 'auto'} --voice ${vp?.voice_id || 'Charon'}`;
+  const renderCommand = `gh workflow run render-episode.yml -f episode_id=${episode.id} -f aspect=both -f visual_engine=hybrid -f tts_engine=${vp?.engine || 'auto'} -f tts_voice=${vp?.voice_id || 'Charon'}`;
 
-  const handleCopyCommand = async () => {
+  const handleCopyCommand = async (key: string, cmd: string) => {
     try {
-      await navigator.clipboard.writeText(renderCommand);
-      setCopiedCmd(true);
-      window.setTimeout(() => setCopiedCmd(false), 2000);
+      await navigator.clipboard.writeText(cmd);
+      setCopiedCmd(key);
+      window.setTimeout(() => setCopiedCmd((cur) => (cur === key ? null : cur)), 2000);
     } catch {
       // ignore
     }
@@ -101,7 +120,7 @@ export function ExportView({ episode, onRefreshWorkspaceEpisodes }: ExportViewPr
         <div>
           <h2 className="font-display text-xl font-bold text-[#F1F5F9]">Save & Export Episode</h2>
           <p className="text-xs text-[#94A3B8] mt-0.5">
-            Preview settings, locked stock picks, style pack, and voice profile save straight into one file for identical cloud MP4 rendering.
+            Saves both episode.json and deterministic reel.html so local Chromium renders and GitHub Actions produce identical MP4s.
           </p>
         </div>
         <button
@@ -161,12 +180,12 @@ export function ExportView({ episode, onRefreshWorkspaceEpisodes }: ExportViewPr
             <Lock className="w-4 h-4 text-[#F59E0B] shrink-0" />
             <div className="text-xs">
               <div className="font-semibold text-[#F1F5F9]">
-                Locked Voice: {vp?.engine || 'edge'} / {vp?.voice_id || 'en-US-AndrewNeural'}
+                Locked Voice: {vp?.engine || 'gemini'} / {vp?.voice_id || 'Charon'}
               </div>
               <div className="text-[#94A3B8]">
-                {vp?.engine === 'kokoro'
-                  ? 'Whisper auto-enabled on GitHub Actions so captions stay synced.'
-                  : 'Exact word timestamps enabled automatically (free, zero caption drift).'}
+                {vp?.engine === 'edge'
+                  ? 'Free keyless Edge-TTS with exact WordBoundary timestamps.'
+                  : 'Gemini primary narration with Whisper word sync & generous tail preservation (never clips final words).'}
               </div>
             </div>
           </div>
@@ -190,11 +209,19 @@ export function ExportView({ episode, onRefreshWorkspaceEpisodes }: ExportViewPr
           </div>
         </section>
 
-        {/* Right: Downloads & Free GitHub Actions Cloud Render */}
+        {/* Right: Downloads & Local + Cloud Rendering */}
         <section className="lg:col-span-6 bg-[#121722] border border-[#1F2737] rounded-xl p-5 space-y-5">
           <div className="space-y-2.5">
             <h3 className="font-display text-base font-bold text-[#F1F5F9]">Download Files</h3>
             <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => downloadText(`${episode.id}_reel.html`, htmlReelOutput, 'text/html;charset=utf-8')}
+                className="h-9 px-3 rounded-lg bg-[#0B0E14] hover:bg-[#1E293B] border border-[#F59E0B]/60 text-xs font-semibold text-[#F1F5F9] flex items-center justify-center gap-2 cursor-pointer col-span-2"
+              >
+                <Download className="w-3.5 h-3.5 text-[#F59E0B]" />
+                Standalone HTML Reel (reel.html)
+              </button>
               <button
                 type="button"
                 onClick={() => downloadText(`${episode.id}.json`, JSON.stringify(episode, null, 2), 'application/json')}
@@ -230,9 +257,29 @@ export function ExportView({ episode, onRefreshWorkspaceEpisodes }: ExportViewPr
             </div>
           </div>
 
+          <div className="pt-4 border-t border-[#1F2737] space-y-2.5">
+            <h3 className="font-display text-sm font-bold text-[#F1F5F9] flex items-center gap-2">
+              <Terminal className="w-4 h-4 text-[#F59E0B]" />
+              Fast Local Render (Chromium + FFmpeg)
+            </h3>
+            <div className="bg-[#0B0E14] border border-[#1F2737] rounded-lg p-3 space-y-2">
+              <div className="text-[11px] font-mono-num text-[#CBD5E1] break-all leading-relaxed">
+                {localCmd}
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopyCommand('local', localCmd)}
+                className="h-7 px-3 rounded bg-[#1E293B] hover:bg-[#2E3A52] text-[11px] font-semibold text-[#F1F5F9] flex items-center gap-1.5 cursor-pointer"
+              >
+                {copiedCmd === 'local' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                {copiedCmd === 'local' ? 'Copied Local Command' : 'Copy Local Render Command'}
+              </button>
+            </div>
+          </div>
+
           <div className="pt-4 border-t border-[#1F2737] space-y-3">
-            <h3 className="font-display text-base font-bold text-[#F1F5F9]">
-              Free 1080p MP4 Cloud Render (GitHub Actions)
+            <h3 className="font-display text-sm font-bold text-[#F1F5F9]">
+              Cloud Render (GitHub Actions)
             </h3>
             <label className="block space-y-1">
               <span className="text-[11px] text-[#94A3B8]">Your GitHub Repository (owner/repo)</span>
@@ -251,11 +298,11 @@ export function ExportView({ episode, onRefreshWorkspaceEpisodes }: ExportViewPr
               </div>
               <button
                 type="button"
-                onClick={handleCopyCommand}
+                onClick={() => handleCopyCommand('cloud', renderCommand)}
                 className="h-7 px-3 rounded bg-[#1E293B] hover:bg-[#2E3A52] text-[11px] font-semibold text-[#F1F5F9] flex items-center gap-1.5 cursor-pointer"
               >
-                {copiedCmd ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                {copiedCmd ? 'Copied CLI Command' : 'Copy Trigger Command'}
+                {copiedCmd === 'cloud' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                {copiedCmd === 'cloud' ? 'Copied CLI Command' : 'Copy Cloud Trigger Command'}
               </button>
             </div>
 

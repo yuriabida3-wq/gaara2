@@ -41,6 +41,145 @@ export function sanitizeUrl(url?: string): string {
   }
 }
 
+export interface JsonParseRecoveryResult {
+  ok: boolean;
+  data?: Episode;
+  repaired: boolean;
+  repairs: string[];
+  errorMessage?: string;
+}
+
+/**
+ * Resilient JSON parser matching pipeline/01_validate.mjs:
+ * Auto-heals BOMs, zero-width characters, AI curly delimiter quotes, raw newlines/tabs/control bytes
+ * inside string literals, and trailing commas, returning localized line/col diagnostics on failure.
+ */
+export function sanitizeAndParseEpisodeJson(rawText: string): JsonParseRecoveryResult {
+  let text = String(rawText || '');
+  const repairs: string[] = [];
+
+  try {
+    return { ok: true, data: JSON.parse(text) as Episode, repaired: false, repairs };
+  } catch {
+    // Proceed to deterministic AI-typography recovery
+  }
+
+  if (text.charCodeAt(0) === 0xfeff) {
+    text = text.slice(1);
+    repairs.push('stripped UTF-8 BOM');
+  }
+  const withoutFence = text.replace(/^\s*```(?:json)?\s*\n?/i, '').replace(/\n?\s*```\s*$/, '');
+  if (withoutFence !== text) {
+    text = withoutFence;
+    repairs.push('unwrapped markdown JSON fence');
+  }
+  const noZeroWidth = text.replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '');
+  if (noZeroWidth !== text) {
+    text = noZeroWidth;
+    repairs.push('removed zero-width characters');
+  }
+
+  let fixed = '';
+  let inString = false;
+  let escaped = false;
+  let fixedControl = 0;
+  let fixedCurly = 0;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const code = text.charCodeAt(i);
+
+    if (!inString) {
+      if (ch === '\u201C' || ch === '\u201D') {
+        fixed += '"';
+        fixedCurly++;
+        inString = true;
+      } else if (ch === '"') {
+        fixed += ch;
+        inString = true;
+      } else if (ch === '\u2018' || ch === '\u2019') {
+        fixed += "'";
+        fixedCurly++;
+      } else {
+        fixed += ch;
+      }
+      continue;
+    }
+
+    if (escaped) {
+      fixed += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\') {
+      fixed += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      fixed += ch;
+      inString = false;
+      continue;
+    }
+    if (ch === '\u201D') {
+      const rest = text.slice(i + 1).trimStart();
+      if (/^[,}\]:]/.test(rest)) {
+        fixed += '"';
+        inString = false;
+        fixedCurly++;
+        continue;
+      }
+    }
+    if (code < 0x20) {
+      fixedControl++;
+      if (ch === '\n') fixed += '\\n';
+      else if (ch === '\r') {
+        if (text[i + 1] === '\n') continue;
+        fixed += '\\n';
+      } else if (ch === '\t') fixed += '\\t';
+      continue;
+    }
+    fixed += ch;
+  }
+
+  if (fixedControl > 0) repairs.push(`escaped ${fixedControl} unescaped control byte(s)`);
+  if (fixedCurly > 0) repairs.push(`normalized ${fixedCurly} smart quote delimiter(s)`);
+
+  const noTrailingCommas = fixed.replace(/,(\s*[}\]])/g, '$1');
+  if (noTrailingCommas !== fixed) {
+    fixed = noTrailingCommas;
+    repairs.push('removed trailing commas');
+  }
+
+  try {
+    return {
+      ok: true,
+      data: JSON.parse(fixed) as Episode,
+      repaired: repairs.length > 0,
+      repairs,
+    };
+  } catch (err) {
+    const msg = (err as Error)?.message || 'Invalid JSON';
+    const posMatch = msg.match(/position\s+(\d+)/i);
+    if (posMatch) {
+      const pos = Number(posMatch[1]);
+      const upTo = fixed.slice(0, pos);
+      const lines = upTo.split('\n');
+      const lineNum = lines.length;
+      const colNum = (lines[lines.length - 1] || '').length + 1;
+      const rawLines = fixed.split('\n');
+      const lineText = (rawLines[lineNum - 1] || '').slice(0, 120);
+      return {
+        ok: false,
+        repaired: false,
+        repairs,
+        errorMessage: `${msg} (line ${lineNum}, col ${colNum}): ${lineText}`,
+      };
+    }
+    return { ok: false, repaired: false, repairs, errorMessage: msg };
+  }
+}
+
 export function validateEpisode(episode: Episode): ValidationReport {
   const errors: ValidationIssue[] = [];
   const warnings: ValidationIssue[] = [];

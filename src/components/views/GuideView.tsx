@@ -169,24 +169,24 @@ export function GuideView({ onLoadEpisode, onGoToTimeline }: GuideViewProps) {
         </div>
       </section>
 
-      {/* Key Free-Tier Tips */}
+      {/* Key Workflow Tips */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-6">
         <div className="bg-[#121722] border border-[#1F2737] rounded-xl p-4 space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#F1F5F9]">
             <Volume2 className="w-4 h-4 text-[#F59E0B]" />
-            Exact Voice & Caption Sync
+            Gemini Studio Voice + Word Sync
           </div>
           <p className="text-xs text-[#94A3B8] leading-relaxed">
-            Use <span className="font-mono-num text-[#CBD5E1]">edge</span> voices by default for free exact word timestamps. If you pick <span className="font-mono-num text-[#CBD5E1]">kokoro</span>, GitHub Actions turns on Whisper alignment automatically.
+            Use <span className="font-mono-num text-[#CBD5E1]">gemini</span> (<span className="font-mono-num text-[#CBD5E1]">Charon</span>/<span className="font-mono-num text-[#CBD5E1]">Fenrir</span>) for natural human narration synced with Whisper alignment, or <span className="font-mono-num text-[#CBD5E1]">edge</span> as a keyless fallback.
           </p>
         </div>
         <div className="bg-[#121722] border border-[#1F2737] rounded-xl p-4 space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#F1F5F9]">
             <Lock className="w-4 h-4 text-emerald-400" />
-            Stop Mismatched Footage
+            HTML Timeline & Sticker Physics
           </div>
           <p className="text-xs text-[#94A3B8] leading-relaxed">
-            Write physical nouns in <span className="font-mono-num text-[#CBD5E1]">BG:</span> lines and click <span className="text-[#CBD5E1] font-medium">Lock to Beat</span> inside Library so the exact clip you approve renders in the cloud.
+            Paste any AI-generated <span className="font-mono-num text-[#CBD5E1]">reel.html</span> using <span className="font-mono-num text-[#CBD5E1]">window.SCENES</span> and <span className="font-mono-num text-[#CBD5E1]">window.seek(t)</span> in Director for live preview and local MP4 capture.
           </p>
         </div>
         <div className="bg-[#121722] border border-[#1F2737] rounded-xl p-4 space-y-1.5">
@@ -195,7 +195,7 @@ export function GuideView({ onLoadEpisode, onGoToTimeline }: GuideViewProps) {
             Zero Uploads Required
           </div>
           <p className="text-xs text-[#94A3B8] leading-relaxed">
-            Built-in Style Packs, Natural Earth vector maps, charts, seat hemicycles, icons, and hand drawings work immediately. Upload your own clips only when you want them.
+            Built-in Style Packs, vector maps, animated charts, sticker characters, and hand drawings work immediately. Render locally with <span className="font-mono-num text-[#CBD5E1]">npm run render:local</span> or via GitHub Actions.
           </p>
         </div>
       </section>

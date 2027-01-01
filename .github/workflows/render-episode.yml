@@ -59,19 +59,24 @@ on:
         default: ''
         type: string
       tts_engine:
-        description: 'Voice engine (edge = free exact word timestamps; kokoro = free offline voice; gemini = optional API key)'
+        description: 'Voice engine (auto = Gemini TTS when GEMINI_API_KEY set, else Edge keyless fallback; gemini; edge; kokoro)'
         type: choice
         options:
-          - edge
-          - kokoro
           - auto
           - gemini
-        default: 'edge'
+          - edge
+          - kokoro
+        default: 'auto'
       tts_voice:
-        description: 'Voice picker (auto = locked voice_profile in episode.json)'
+        description: 'Voice picker (auto = locked voice_profile or Charon)'
         type: choice
         options:
           - auto
+          - Charon
+          - Fenrir
+          - Kore
+          - Puck
+          - Zephyr
           - en-US-AndrewNeural
           - en-US-GuyNeural
           - en-US-AvaNeural
@@ -81,8 +86,6 @@ on:
           - am_michael
           - af_heart
           - bm_george
-          - Charon
-          - Fenrir
         default: 'auto'
       edge_tts_rate:
         description: 'Edge-TTS base speaking pace (emotion cues auto-adjust per scene)'
@@ -122,31 +125,51 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Compute spoken-only TTS cache hash
+        id: tts_hash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const epDir = "episodes/${{ inputs.episode_id }}";
+            const epFile = `${epDir}/episode.json`;
+            const reelFile = `${epDir}/reel.html`;
+            let sig = "${{ inputs.tts_engine }}|${{ inputs.tts_voice }}|${{ inputs.edge_tts_rate }}|";
+            if (fs.existsSync(epFile)) {
+              const ep = JSON.parse(fs.readFileSync(epFile, "utf8"));
+              sig += JSON.stringify({ vp: ep.voice_profile, tv: ep.tts_voice, scenes: (ep.scenes || []).map(s => [s.id, s.narration, s.voice_style]) });
+            } else if (fs.existsSync(reelFile)) {
+              sig += fs.readFileSync(reelFile, "utf8");
+            }
+            const h = crypto.createHash("sha256").update(sig + fs.readFileSync("pipeline/02_audio.py", "utf8")).digest("hex").slice(0, 16);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `hash=${h}\n`);
+          '
+
       - name: Cache Python pip packages
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: pip-tts-${{ runner.os }}-v2-${{ inputs.enable_whisper }}
+          key: pip-tts-${{ runner.os }}-v3-${{ inputs.tts_engine }}-${{ inputs.enable_whisper }}
 
       - name: Cache TTS narration WAVs & exact word timings
         uses: actions/cache@v4
         with:
           path: .cache/tts
-          key: tts-${{ inputs.episode_id }}-${{ hashFiles(format('episodes/{0}/episode.json', inputs.episode_id)) }}
+          key: tts-v2-${{ inputs.episode_id }}-${{ steps.tts_hash.outputs.hash }}
           restore-keys: |
-            tts-${{ inputs.episode_id }}-
-            tts-
+            tts-v2-${{ inputs.episode_id }}-
+            tts-v2-
 
       - name: Install FFmpeg
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
 
-      - name: Install Python TTS stack (edge-tts>=7.4.3 + optional Kokoro-82M / faster-whisper)
+      - name: Install Python TTS stack (google-genai, edge-tts>=7.4.3, optional faster-whisper/Kokoro-82M)
         run: |
           pip install --upgrade "edge-tts>=7.4.3" google-genai
-          if [ "${{ inputs.enable_whisper }}" = "true" ] || [ "${{ inputs.tts_engine }}" = "kokoro" ]; then
-            pip install --upgrade faster-whisper
+          if [ "${{ inputs.enable_whisper }}" = "true" ] || [ "${{ inputs.tts_engine }}" = "kokoro" ] || [ "${{ inputs.tts_engine }}" = "gemini" ] || [ "${{ inputs.tts_engine }}" = "auto" ]; then
+            pip install --upgrade faster-whisper || echo "warn: faster-whisper skipped"
           fi
-          if [ "${{ inputs.tts_engine }}" = "kokoro" ] || [ "${{ inputs.tts_engine }}" = "auto" ]; then
+          if [ "${{ inputs.tts_engine }}" = "kokoro" ]; then
             pip install --upgrade kokoro-onnx soundfile
           fi
 
@@ -272,10 +295,14 @@ jobs:
           EDGE_TTS_RATE: ${{ inputs.edge_tts_rate || '+4%' }}
           KOKORO_MODEL_PATH: ${{ (inputs.tts_engine == 'kokoro' || inputs.tts_engine == 'auto') && '.cache/kokoro/kokoro-v1.0.onnx' || '' }}
           KOKORO_VOICES_PATH: ${{ (inputs.tts_engine == 'kokoro' || inputs.tts_engine == 'auto') && '.cache/kokoro/voices-v1.0.bin' || '' }}
-          ENABLE_WHISPER: ${{ (inputs.enable_whisper || inputs.tts_engine == 'kokoro') && '1' || '0' }}
+          ENABLE_WHISPER: ${{ (inputs.enable_whisper || inputs.tts_engine == 'kokoro' || inputs.tts_engine == 'gemini' || inputs.tts_engine == 'auto') && '1' || '0' }}
         run: |
+          INPUT_FILE="episodes/${{ inputs.episode_id }}/episode.json"
+          if [ ! -f "$INPUT_FILE" ] && [ -f "episodes/${{ inputs.episode_id }}/reel.html" ]; then
+            INPUT_FILE="episodes/${{ inputs.episode_id }}/reel.html"
+          fi
           python3 pipeline/02_audio.py \
-            "episodes/${{ inputs.episode_id }}/episode.json" \
+            "$INPUT_FILE" \
             --out "out/audio" \
             --cache ".cache/tts" \
             --tts-engine "${{ inputs.tts_engine || 'auto' }}" \

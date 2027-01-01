@@ -27,14 +27,14 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-AUDIO_PIPELINE_REV = "v8-clean-tail-voice"
+AUDIO_PIPELINE_REV = "v9-gemini-noclip"
 GEMINI_SCENE_TIMEOUT = 60
 DEFAULT_EDGE_RATE = os.environ.get("EDGE_TTS_RATE", "+4%").strip() or "+4%"
 DEFAULT_KOKORO_SPEED = float(os.environ.get("KOKORO_SPEED", "1.03"))
 DEFAULT_KOKORO_VOICE = os.environ.get("KOKORO_VOICE", "af_heart").strip() or "af_heart"
-DEFAULT_TAIL_GAP = float(os.environ.get("SCENE_TAIL_GAP", "0.24"))
-DEFAULT_QUESTION_GAP = float(os.environ.get("QUESTION_TAIL_GAP", "0.34"))
-DEFAULT_BUMPER_GAP = float(os.environ.get("BUMPER_TAIL_GAP", "0.16"))
+DEFAULT_TAIL_GAP = float(os.environ.get("SCENE_TAIL_GAP", "0.36"))
+DEFAULT_QUESTION_GAP = float(os.environ.get("QUESTION_TAIL_GAP", "0.44"))
+DEFAULT_BUMPER_GAP = float(os.environ.get("BUMPER_TAIL_GAP", "0.20"))
 GEMINI_TIMEOUT_RESERVE = 0.5
 
 KOKORO_TO_EDGE = {
@@ -650,24 +650,180 @@ def synth_kokoro(text: str, out_wav: Path, voice: str = DEFAULT_KOKORO_VOICE, sp
         return False
 
 
-def trim_chunk_silence(src_wav: Path, dest_wav: Path) -> bool:
-    """Gently trim only dead leading/trailing silence without clipping soft final consonants
-    or natural dramatic pauses."""
+def trim_chunk_silence(src_wav: Path, dest_wav: Path, preserve_leading: bool = False) -> bool:
+    """Conservatively trim only true dead air (-66dB) while keeping generous trailing breath room
+    so soft final consonants (-s, -t, -d, -k, -f) and dramatic mid-sentence pauses are NEVER clipped."""
     try:
-        # Leave conservative thresholds (-56dB) and keep 0.14s tail breath room so quiet
-        # endings ('s', 't', 'k', 'f', 'd') and natural sentence tapers are never cut off.
+        lead_filter = (
+            ""
+            if preserve_leading
+            else "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-64dB,"
+        )
         af = (
-            "silenceremove=start_periods=1:start_duration=0.04:start_threshold=-54dB"
-            ":stop_periods=-1:stop_duration=0.80:stop_silence=0.30:stop_threshold=-54dB,"
+            f"{lead_filter}"
             "areverse,"
-            "silenceremove=start_periods=1:start_duration=0.14:start_threshold=-58dB,"
+            "silenceremove=start_periods=1:start_duration=0.22:start_threshold=-66dB,"
             "areverse,"
-            "apad=pad_dur=0.08"
+            "apad=pad_dur=0.14"
         )
         run(["ffmpeg", "-y", "-i", str(src_wav), "-af", af, "-ar", "48000", "-ac", "2", str(dest_wav)])
         return dest_wav.exists() and dest_wav.stat().st_size > 2048
     except Exception:
         return False
+
+
+def detect_silence_midpoints(wav_path: Path, noise_db: str = "-42dB", min_dur: float = 0.45) -> list[tuple[float, float]]:
+    """Detect silence intervals [(start, end), ...] in an audio file using FFmpeg silencedetect."""
+    try:
+        proc = subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-i", str(wav_path),
+                "-af", f"silencedetect=noise={noise_db}:d={min_dur}",
+                "-f", "null", "-",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        stderr = proc.stderr or ""
+        starts = [float(x) for x in re.findall(r"silence_start:\s*([\d.]+)", stderr)]
+        ends = [float(x) for x in re.findall(r"silence_end:\s*([\d.]+)", stderr)]
+        intervals: list[tuple[float, float]] = []
+        for i, s in enumerate(starts):
+            e = ends[i] if i < len(ends) else s + min_dur
+            intervals.append((s, e))
+        return intervals
+    except Exception:
+        return []
+
+
+def synth_gemini_batched_episode(
+    scenes: list[dict],
+    chunks_dir: Path,
+    model_name: str,
+    voice: str,
+) -> list[Path] | None:
+    """Synthesize all narrated scenes in 1 Gemini request separated by long pauses, then split
+    at detected silence gaps closest to word-count-proportional timestamps (termux-reel-studio style)."""
+    spoken_indices = [i for i, sc in enumerate(scenes) if (sc.get("narration") or "").strip()]
+    if len(spoken_indices) < 2 or len(spoken_indices) > 14:
+        return None
+    parts = []
+    word_counts = []
+    for idx in spoken_indices:
+        cleaned = clean_for_spoken_words(scenes[idx].get("narration") or "")
+        parts.append(cleaned)
+        word_counts.append(max(2, len(cleaned.split())))
+
+    total_words = sum(word_counts)
+    if total_words > 420:
+        return None
+
+    joined = "\n\n... ... ...\n\n".join(parts)
+    master_batch_wav = chunks_dir / "_gemini_batch.wav"
+    used_model, err = synth_gemini(
+        joined,
+        "Clear, steady human narrator with a full 1.2-second silent pause between paragraphs",
+        master_batch_wav,
+        model_name,
+        voice,
+    )
+    if not used_model or not master_batch_wav.exists():
+        print(f"[audio] Batch Gemini request skipped ({err}); falling back to per-scene Gemini.", file=sys.stderr)
+        return None
+
+    total_dur = ffprobe_duration(master_batch_wav)
+    if total_dur <= 1.0:
+        return None
+
+    silences = detect_silence_midpoints(master_batch_wav, noise_db="-40dB", min_dur=0.45)
+    if len(silences) < len(spoken_indices) - 1:
+        return None
+
+    mids = [(s + e) * 0.5 for (s, e) in silences]
+    cuts = [0.0]
+    cum_words = 0
+    for k in range(len(spoken_indices) - 1):
+        cum_words += word_counts[k]
+        expected_t = (cum_words / total_words) * total_dur
+        candidates = [m for m in mids if m > cuts[-1] + 0.6 and m < total_dur - 0.6]
+        if not candidates:
+            return None
+        best = min(candidates, key=lambda m: abs(m - expected_t))
+        cuts.append(best)
+    cuts.append(total_dur)
+
+    # Sanity check each slice against speaking rate (avoid collapsed/merged slices)
+    out_paths: list[Path] = []
+    for k, wc in enumerate(word_counts):
+        slice_dur = cuts[k + 1] - cuts[k]
+        min_expected = max(0.7, wc * 0.16)
+        if slice_dur < min_expected:
+            return None
+        dest = chunks_dir / f"_batch_{k:03d}.wav"
+        run([
+            "ffmpeg", "-y", "-i", str(master_batch_wav),
+            "-ss", f"{cuts[k]:.3f}", "-to", f"{cuts[k + 1]:.3f}",
+            "-ar", "48000", "-ac", "2", str(dest),
+        ])
+        out_paths.append(dest)
+    print(f"[audio] Batch Gemini succeeded in 1 API request ({len(out_paths)} slices, {total_dur:.2f}s) via {used_model}")
+    return out_paths
+
+
+def load_episode_or_html(input_path: Path) -> dict:
+    """Load scenes from either episode.json or a standalone HTML reel declaring window.SCENES."""
+    raw = input_path.read_text(encoding="utf-8")
+    if input_path.suffix.lower() in (".html", ".htm") or raw.lstrip().startswith("<"):
+        node_script = r"""
+const fs = require('fs');
+const vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
+const sandbox = {
+  window: {},
+  document: {
+    getElementById: () => null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+    createElement: () => ({ style: {}, setAttribute: () => {}, appendChild: () => {}, getContext: () => null }),
+    documentElement: { style: {} },
+    body: null,
+  },
+  console,
+  Math,
+  Date,
+  setTimeout: () => 0,
+  clearTimeout: () => {},
+  requestAnimationFrame: () => 0,
+};
+sandbox.window = sandbox;
+sandbox.self = sandbox;
+for (const code of scripts) {
+  try { vm.runInNewContext(code, sandbox, { timeout: 400 }); } catch {}
+}
+const scenes = Array.isArray(sandbox.SCENES) ? sandbox.SCENES : [];
+const meta = {
+  id: process.argv[2],
+  voice_profile: sandbox.VOICE_PROFILE || (sandbox.TTS_VOICE ? { engine: 'gemini', voice_id: sandbox.TTS_VOICE } : { engine: 'gemini', voice_id: 'Charon' }),
+  scenes: scenes.map((s, idx) => ({
+    id: String(s.id || `scene_${idx + 1}`),
+    type: String(s.type || 'hook_slam'),
+    narration: String(s.narration || s.say || s.text || ''),
+    voice_style: String(s.voice_style || s.style || ''),
+    duration_sec: Number(s.dur || s.duration || s.duration_sec || 4.5),
+    sfx: String(s.sfx || 'whoosh'),
+    chapter: String(s.chapter || ''),
+    export_short: Boolean(s.export_short),
+  })),
+};
+process.stdout.write(JSON.stringify(meta));
+"""
+        ep_id = input_path.parent.name if input_path.parent.name != "episodes" else input_path.stem
+        out = subprocess.check_output(["node", "-e", node_script, str(input_path), ep_id], text=True)
+        return json.loads(out)
+    return json.loads(raw)
 
 
 def compute_scene_duration(
@@ -742,12 +898,14 @@ def master_chunk(src_wav: Path, dest_wav: Path, raw_dur: float, final_dur: float
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("episode_json")
+    parser.add_argument("episode_json", help="Path to episode.json or standalone HTML reel")
     parser.add_argument("--out", required=True)
     parser.add_argument("--cache", default=".cache/tts")
     parser.add_argument("--voice", default=os.environ.get("GEMINI_TTS_VOICE", "Charon"))
     parser.add_argument("--model", default=os.environ.get("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"))
     parser.add_argument("--edge-fallback", action="store_true", default=True)
+    parser.add_argument("--strict-engine", action="store_true", default=False, help="Fail loudly instead of falling back to another engine")
+    parser.add_argument("--batch-gemini", action="store_true", default=os.environ.get("BATCH_GEMINI_TTS", "0") == "1")
     parser.add_argument("--whisper", action="store_true", default=os.environ.get("ENABLE_WHISPER", "0") == "1")
     parser.add_argument("--whisper-model", default=os.environ.get("WHISPER_MODEL", "base.en"))
     parser.add_argument("--tts-engine", default=os.environ.get("TTS_ENGINE", "auto"), choices=["auto", "kokoro", "edge", "gemini"])
@@ -755,7 +913,7 @@ def main():
     parser.add_argument("--edge-rate", default=DEFAULT_EDGE_RATE)
     args = parser.parse_args()
 
-    episode = json.loads(Path(args.episode_json).read_text(encoding="utf-8"))
+    episode = load_episode_or_html(Path(args.episode_json))
     out_dir = Path(args.out)
     cache_dir = Path(args.cache)
     chunks_dir = out_dir / "chunks"
@@ -766,6 +924,7 @@ def main():
 
     generate_sfx(sfx_dir)
 
+    gemini_key_present = bool(os.environ.get("GEMINI_API_KEY", "").strip())
     kokoro_ready = bool(
         os.environ.get("KOKORO_MODEL_PATH", "")
         and os.environ.get("KOKORO_VOICES_PATH", "")
@@ -777,33 +936,55 @@ def main():
     vp_voice = str(vp.get("voice_id") or "").strip()
 
     preferred_engine = (args.tts_engine or "auto").lower()
-    if preferred_engine == "auto" and vp_engine in ("edge", "kokoro", "gemini"):
-        preferred_engine = vp_engine
+    if preferred_engine == "auto":
+        if vp_engine == "gemini" and gemini_key_present:
+            preferred_engine = "gemini"
+        elif gemini_key_present and vp_engine not in ("edge", "kokoro"):
+            preferred_engine = "gemini"
+        elif vp_engine in ("edge", "kokoro", "gemini"):
+            preferred_engine = vp_engine
+        elif kokoro_ready:
+            preferred_engine = "kokoro"
+        else:
+            preferred_engine = "edge"
 
     cli_voice = (args.tts_voice or "").strip()
     requested_voice = (
         cli_voice
         if cli_voice and cli_voice.lower() != "auto"
-        else (vp_voice or str(episode.get("tts_voice") or DEFAULT_KOKORO_VOICE).strip())
+        else (vp_voice or str(episode.get("tts_voice") or args.voice).strip())
     )
     voices = resolve_voices(requested_voice, fallback_gemini=args.voice)
     episode_kokoro_voice = voices["kokoro"]
     episode_edge_voice = voices["edge"]
     episode_gemini_voice = voices["gemini"]
-    if preferred_engine == "kokoro" and not args.whisper:
-        print(
-            "[audio] WARN: Kokoro selected without --whisper; captions & anchor words will use rough estimates. "
-            "Enable --whisper or switch to edge-tts for exact WordBoundary timings."
-        )
+
+    if preferred_engine in ("gemini", "kokoro") and not args.whisper:
+        # Auto-attempt faster-whisper if installed so Gemini/Kokoro get exact word sync
+        try:
+            import faster_whisper  # noqa: F401
+            args.whisper = True
+        except ImportError:
+            if preferred_engine == "kokoro":
+                print("[audio] WARN: Kokoro selected without faster-whisper; captions use proportional timings.")
+
     print(
         f"[audio] Locked voice setup: engine={preferred_engine} | requested={requested_voice} "
-        f"| kokoro={episode_kokoro_voice} (ready={kokoro_ready}) | edge={episode_edge_voice} | gemini={episode_gemini_voice}"
+        f"| gemini={episode_gemini_voice} (key={gemini_key_present}) | kokoro={episode_kokoro_voice} (ready={kokoro_ready}) | edge={episode_edge_voice}"
     )
+
+    batched_gemini_paths: dict[int, Path] = {}
+    if args.batch_gemini and preferred_engine == "gemini" and gemini_key_present:
+        spoken_idxs = [i for i, sc in enumerate(episode.get("scenes") or []) if (sc.get("narration") or "").strip()]
+        batch_slices = synth_gemini_batched_episode(episode.get("scenes") or [], chunks_dir, args.model, episode_gemini_voice)
+        if batch_slices and len(batch_slices) == len(spoken_idxs):
+            for idx_pos, slice_path in zip(spoken_idxs, batch_slices):
+                batched_gemini_paths[idx_pos] = slice_path
 
     audio_jobs = []
     edge_mode = preferred_engine == "edge"
     fallback_reason = "TTS_ENGINE=edge selected" if edge_mode else ""
-    for scene in episode["scenes"]:
+    for idx, scene in enumerate(episode["scenes"]):
         text = (scene.get("narration") or "").strip()
         style = (scene.get("voice_style") or "").strip()
         prosody = infer_prosody(
@@ -821,7 +1002,11 @@ def main():
         provider = ""
         scene_fallback_reason = ""
 
-        if cached_wav.exists() and cached_wav.stat().st_size >= 2048 and engine_file.exists():
+        if idx in batched_gemini_paths and batched_gemini_paths[idx].exists():
+            cached_wav.write_bytes(batched_gemini_paths[idx].read_bytes())
+            provider = f"gemini:{args.model}:batched"
+            cached_words_file.unlink(missing_ok=True)
+        elif cached_wav.exists() and cached_wav.stat().st_size >= 2048 and engine_file.exists():
             try:
                 cached_engine = json.loads(engine_file.read_text(encoding="utf-8"))
                 if isinstance(cached_engine, dict):
@@ -838,23 +1023,27 @@ def main():
             edge_mode = True
             fallback_reason = fallback_reason or scene_fallback_reason or "cached edge-tts audio requires a uniform voice"
         elif not provider and text and not edge_mode:
-            if preferred_engine == "kokoro" or (preferred_engine == "auto" and kokoro_ready and not os.environ.get("GEMINI_API_KEY")):
+            if preferred_engine == "kokoro":
                 if synth_kokoro(text, cached_wav, voice=episode_kokoro_voice, speed=float(prosody["kokoro_speed"])):
                     provider = f"kokoro:{episode_kokoro_voice}"
-                elif preferred_engine == "kokoro":
+                elif args.strict_engine:
+                    raise RuntimeError(f"Kokoro TTS failed for scene {scene.get('id')} in --strict-engine mode")
+                else:
                     edge_mode = True
-                    fallback_reason = "Kokoro-82M unavailable; switched to edge-tts"
+                    fallback_reason = "Kokoro-82M unavailable; switched uniformly to edge-tts"
                     scene_fallback_reason = fallback_reason
-            if not provider and preferred_engine in ("auto", "gemini") and not edge_mode:
+            elif preferred_engine == "gemini":
                 used_gemini, reason = synth_gemini(text, style, cached_wav, args.model, episode_gemini_voice)
                 if used_gemini:
                     provider = f"gemini:{used_gemini}"
+                elif args.strict_engine:
+                    raise RuntimeError(f"Gemini TTS failed for scene {scene.get('id')}: {reason}")
                 elif kokoro_ready and synth_kokoro(text, cached_wav, voice=episode_kokoro_voice, speed=float(prosody["kokoro_speed"])):
                     provider = f"kokoro:{episode_kokoro_voice}"
                     scene_fallback_reason = reason or "Gemini failed; used Kokoro-82M"
                 else:
                     edge_mode = True
-                    fallback_reason = reason or "Gemini failed"
+                    fallback_reason = reason or "Gemini failed; switched uniformly to edge-tts"
                     scene_fallback_reason = fallback_reason
         elif not provider and not text:
             provider = "silence"
@@ -936,13 +1125,13 @@ def main():
 
     concat_list = []
     timings = []
+    durations_list = []
     cursor = 0.0
     planned_total = 0.0
 
     for idx, scene in enumerate(episode["scenes"]):
         sid = scene["id"]
         text = (scene.get("narration") or "").strip()
-        style = (scene.get("voice_style") or "").strip()
         min_dur = float(scene.get("duration_sec") or 4.0)
         planned_total += min_dur
 
@@ -964,25 +1153,27 @@ def main():
             trimmed_wav = chunks_dir / f"{idx:03d}_{sid}.trim.wav"
             is_edge_provider = provider.startswith("edge-tts")
             if is_edge_provider and rel_words:
-                # Preserve exact WordBoundary start offsets: gently trim trailing dead air only
                 try:
                     run([
                         "ffmpeg", "-y", "-i", str(cached_wav),
-                        "-af", "areverse,silenceremove=start_periods=1:start_duration=0.14:start_threshold=-58dB,areverse,apad=pad_dur=0.06",
+                        "-af", "areverse,silenceremove=start_periods=1:start_duration=0.20:start_threshold=-64dB,areverse,apad=pad_dur=0.10",
                         "-ar", "48000", "-ac", "2", str(trimmed_wav),
                     ])
                     if trimmed_wav.exists() and trimmed_wav.stat().st_size > 2048:
                         play_wav = trimmed_wav
                 except Exception:
                     pass
-            elif trim_chunk_silence(cached_wav, trimmed_wav):
-                play_wav = trimmed_wav
+            elif trim_chunk_silence(cached_wav, trimmed_wav, preserve_leading=bool(rel_words)):
+                # Guarantee trimmed audio didn't lose speech energy; fall back to untrimmed if >0.9s shorter
+                untrimmed_d = ffprobe_duration(cached_wav)
+                trimmed_d = ffprobe_duration(trimmed_wav)
+                if trimmed_d + 0.90 >= untrimmed_d:
+                    play_wav = trimmed_wav
 
-        # Guard: never allow trimmed audio to be shorter than actual WordBoundary speech end.
         raw_dur = ffprobe_duration(play_wav)
         if has_speech and rel_words:
             last_word_end = max(float(w.get("end", 0.0)) for w in rel_words)
-            if raw_dur < last_word_end + 0.04 and ffprobe_duration(cached_wav) >= last_word_end:
+            if raw_dur < last_word_end + 0.12 and ffprobe_duration(cached_wav) >= last_word_end:
                 play_wav = cached_wav
                 raw_dur = ffprobe_duration(play_wav)
         final_dur = compute_scene_duration(raw_dur, min_dur, scene.get("type", ""), has_speech, text=text)
@@ -1004,7 +1195,7 @@ def main():
                 }
                 for w in rel_words
             ]
-            timing_source = "edge-word-boundary"
+            timing_source = "edge-word-boundary" if provider.startswith("edge-tts") else "whisper-cached"
         elif args.whisper and text and provider != "silence":
             whisper_words = align_whisper(play_wav, cursor, args.whisper_model)
             if whisper_words:
@@ -1024,6 +1215,7 @@ def main():
             words = build_word_timings(text, cursor, max(0.2, min(raw_dur, final_dur) - 0.06))
 
         concat_list.append(norm_wav)
+        durations_list.append(round(final_dur, 3))
         timings.append({
             "index": idx,
             "id": sid,
@@ -1076,8 +1268,9 @@ def main():
         "total_duration": round(cursor, 3),
         "planned_duration": round(planned_total, 3),
         "dead_air_removed_sec": saved_sec,
-        "voice": args.voice,
+        "voice": episode_gemini_voice if preferred_engine == "gemini" else requested_voice,
         "model": args.model,
+        "durations": durations_list,
         "scenes": timings,
     }
     (out_dir / "timings.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")

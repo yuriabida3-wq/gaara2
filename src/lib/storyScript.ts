@@ -165,7 +165,7 @@ export function parseStoryScript(input: string): StoryScriptParseResult {
   let slug = '';
   let topic = 'Documentary Explainer';
   let stylePack: StylePackId = 'editorial_news';
-  let voiceEngine: 'edge' | 'kokoro' | 'gemini' | 'browser' = 'edge';
+  let voiceEngine: 'edge' | 'kokoro' | 'gemini' | 'browser' = 'gemini';
   let voiceId = '';
   let voiceSpeed = 1.03;
   let musicMood: MusicMood = 'doc_minimal';

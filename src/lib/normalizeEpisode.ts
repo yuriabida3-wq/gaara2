@@ -40,7 +40,7 @@ export function normalizeEpisode(raw: Episode): Episode {
         rate: '+3%',
         label: raw.tts_voice,
       }
-    : { ...sp.defaultVoice };
+    : { engine: 'gemini' as const, voice_id: 'Charon', speed: 1.03, rate: '+3%', label: 'Gemini Charon (Warm Doc)' };
 
   const scenes: EpisodeScene[] = (raw.scenes || []).map((sc) => {
     const layers: VisualLayer[] = Array.isArray(sc.layers) ? [...sc.layers] : [];

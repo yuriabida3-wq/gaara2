@@ -449,6 +449,7 @@ export interface Episode {
   voice_profile?: VoiceProfile;
   tts_voice?: string;
   storyscript_source?: string;
+  reel_html?: string;
   format_ref?: string;
   voice_mode?: VoiceMode;
   signature_test?: string;

@@ -29,8 +29,28 @@
     },
     "visual_engine": {
       "type": "string",
-      "enum": ["auto", "stickman", "whiteboard", "kinetic", "cards"]
+      "enum": ["auto", "hybrid", "stickman", "whiteboard", "kinetic", "cards"]
     },
+    "style_pack": {
+      "type": "string",
+      "enum": ["editorial_news", "clean_doc", "paper_sketch", "chalkboard", "minimal_editorial", "blueprint"]
+    },
+    "music_mood": {
+      "type": "string",
+      "enum": ["none", "news_pulse", "doc_minimal", "tension", "hopeful", "tech_drive", "story_warm"]
+    },
+    "voice_profile": {
+      "type": "object",
+      "properties": {
+        "engine": { "type": "string", "enum": ["edge", "kokoro", "gemini", "browser"] },
+        "voice_id": { "type": "string" },
+        "rate": { "type": "string" },
+        "speed": { "type": "number" },
+        "label": { "type": "string" }
+      }
+    },
+    "storyscript_source": { "type": "string" },
+    "reel_html": { "type": "string" },
     "tts_voice": { "type": "string", "minLength": 2, "maxLength": 64 },
     "music_volume": { "type": "number", "minimum": 0.02, "maximum": 0.45 },
     "theme": {
@@ -60,7 +80,9 @@
             "whiteboard",
             "kinetic_clean",
             "tech_dark",
-            "retro_crt"
+            "retro_crt",
+            "editorial_news",
+            "blueprint"
           ]
         }
       }

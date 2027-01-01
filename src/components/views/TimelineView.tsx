@@ -19,6 +19,7 @@ import {
   Type,
   Film,
   Sparkles,
+  Mic,
 } from 'lucide-react';
 import type {
   AnnotationShape,
@@ -31,6 +32,8 @@ import type {
   TransitionType,
 } from '../../types/episode.ts';
 import { HybridStage } from '../hybrid/HybridStage.tsx';
+import { HTMLStagePreview } from '../html/HTMLStagePreview.tsx';
+import { compileEpisodeToHtmlReel } from '../../lib/compileHtmlReel.ts';
 import { formatTimestamp } from '../../lib/validate.ts';
 import { MAP_PRESETS, SFX_OPTIONS, ANNOTATION_STAMPS } from '../../lib/catalog.ts';
 
@@ -41,6 +44,12 @@ interface TimelineViewProps {
   onUpdateScene: (idx: number, patch: Partial<EpisodeScene>) => void;
   onUpdateEpisode: (ep: Episode) => void;
   onOpenLibraryForBeat: () => void;
+}
+
+interface SynthesizedClip {
+  id: string;
+  audioUrl: string;
+  durationSec: number;
 }
 
 export function TimelineView({
@@ -55,29 +64,57 @@ export function TimelineView({
   const safeIdx = Math.max(0, Math.min(scenes.length - 1, selectedSceneIndex));
   const activeScene = scenes[safeIdx];
 
-  const [aspect, setAspect] = useState<AspectRatio>('16:9');
+  const [aspect, setAspect] = useState<AspectRatio>(episode.format === 'short' ? '9:16' : '16:9');
+  const [stageEngine, setStageEngine] = useState<'html' | 'beats'>('html');
   const [showCaptions, setShowCaptions] = useState(true);
   const [showSafeZone, setShowSafeZone] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [voicePreviewOn, setVoicePreviewOn] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
+  const [syncingVoice, setSyncingVoice] = useState(false);
+  const [voiceSyncNotice, setVoiceSyncNotice] = useState('');
+  const [geminiClips, setGeminiClips] = useState<SynthesizedClip[]>([]);
+  const [syncedDurations, setSyncedDurations] = useState<number[] | undefined>(undefined);
 
   const lastTickRef = useRef<number | null>(null);
   const spokenBeatRef = useRef<string | null>(null);
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    setSyncedDurations(undefined);
+    setGeminiClips([]);
+    setCurrentTime(0);
+    setPlaying(false);
+    spokenBeatRef.current = null;
+  }, [episode.id]);
+
+  // Revoke previous WAV object URLs cleanly
+  useEffect(() => {
+    return () => {
+      geminiClips.forEach((c) => {
+        if (c.audioUrl) URL.revokeObjectURL(c.audioUrl);
+      });
+    };
+  }, [geminiClips]);
+
+  // Compile HTML source dynamically when custom reel_html is absent
+  const activeHtmlSource = useMemo(() => {
+    if (episode.reel_html && episode.reel_html.trim()) return episode.reel_html;
+    return compileEpisodeToHtmlReel(episode, aspect);
+  }, [episode, aspect]);
 
   const offsets = useMemo(() => {
     let cursor = 0;
-    return scenes.map((sc) => {
+    return scenes.map((sc, i) => {
       const start = cursor;
-      const dur = Math.max(1.5, Number(sc.duration_sec) || 4);
+      const dur = syncedDurations?.[i] ?? Math.max(1.5, Number(sc.duration_sec) || 4);
       cursor += dur;
       return { id: sc.id, start, end: cursor, duration: dur };
     });
-  }, [scenes]);
+  }, [scenes, syncedDurations]);
 
   const totalDuration = offsets[offsets.length - 1]?.end || 1;
 
-  // Locate scene for playhead
   const playheadInfo = useMemo(() => {
     const t = Math.max(0, Math.min(totalDuration - 0.01, currentTime));
     const idx = offsets.findIndex((o) => t >= o.start && t < o.end);
@@ -86,54 +123,81 @@ export function TimelineView({
     return { idx: resolvedIdx, localTime: Math.max(0, t - off.start) };
   }, [currentTime, offsets, scenes.length, totalDuration]);
 
-  // Keep selected beat aligned with playhead while playing
   useEffect(() => {
     if (playing && playheadInfo.idx !== safeIdx) {
       onSelectScene(playheadInfo.idx);
     }
   }, [playing, playheadInfo.idx, safeIdx, onSelectScene]);
 
-  // Browser Web Speech narration preview synced to beat transitions (zero API cost!)
+  // Play Gemini synthesized WAV audio when available; fall back to browser SpeechSynthesis
   useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     if (!playing || !voicePreviewOn) {
-      window.speechSynthesis.cancel();
+      if (audioPlayerRef.current) {
+        audioPlayerRef.current.pause();
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       spokenBeatRef.current = null;
       return;
     }
+
     const sc = scenes[playheadInfo.idx];
     if (!sc || spokenBeatRef.current === sc.id) return;
     spokenBeatRef.current = sc.id;
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(sc.narration);
-      utter.rate = episode.voice_profile?.speed || 1.03;
-      const voices = window.speechSynthesis.getVoices();
-      const preferred =
-        voices.find((v) =>
-          episode.voice_profile?.voice_id?.includes('KE')
-            ? /kenya|south africa|en-gb/i.test(`${v.lang} ${v.name}`)
-            : episode.voice_profile?.voice_id?.includes('GB')
-            ? /en-gb/i.test(v.lang)
-            : /en-us/i.test(v.lang)
-        ) || voices.find((v) => /^en/i.test(v.lang));
-      if (preferred) utter.voice = preferred;
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // ignore speech synthesis restrictions
-    }
-  }, [playing, voicePreviewOn, playheadInfo.idx, scenes, episode.voice_profile]);
 
-  // Cleanup speech on unmount
+    const clip = geminiClips[playheadInfo.idx];
+    if (clip && clip.audioUrl) {
+      try {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        if (!audioPlayerRef.current) {
+          audioPlayerRef.current = new Audio();
+        }
+        audioPlayerRef.current.src = clip.audioUrl;
+        audioPlayerRef.current.currentTime = Math.min(
+          clip.durationSec,
+          Math.max(0, playheadInfo.localTime)
+        );
+        void audioPlayerRef.current.play().catch(() => {});
+        return;
+      } catch {
+        // fallback below
+      }
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(sc.narration);
+        utter.rate = episode.voice_profile?.speed || 1.03;
+        const voices = window.speechSynthesis.getVoices();
+        const preferred =
+          voices.find((v) =>
+            episode.voice_profile?.voice_id?.includes('KE')
+              ? /kenya|south africa|en-gb/i.test(`${v.lang} ${v.name}`)
+              : episode.voice_profile?.voice_id?.includes('GB')
+              ? /en-gb/i.test(v.lang)
+              : /en-us/i.test(v.lang)
+          ) || voices.find((v) => /^en/i.test(v.lang));
+        if (preferred) utter.voice = preferred;
+        window.speechSynthesis.speak(utter);
+      } catch {
+        // ignore speech restrictions
+      }
+    }
+  }, [playing, voicePreviewOn, playheadInfo.idx, playheadInfo.localTime, scenes, geminiClips, episode.voice_profile]);
+
   useEffect(() => {
     return () => {
+      if (audioPlayerRef.current) audioPlayerRef.current.pause();
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
     };
   }, []);
 
-  // Playback loop
   useEffect(() => {
     if (!playing) {
       lastTickRef.current = null;
@@ -158,6 +222,78 @@ export function TimelineView({
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
   }, [playing, totalDuration]);
+
+  const handleSyncGeminiVoice = async () => {
+    if (!scenes.length) return;
+    setSyncingVoice(true);
+    setVoiceSyncNotice('');
+    try {
+      const voice = ['Charon', 'Fenrir', 'Kore', 'Puck', 'Zephyr'].includes(
+        episode.voice_profile?.voice_id || ''
+      )
+        ? episode.voice_profile!.voice_id
+        : 'Charon';
+
+      const resp = await fetch('/api/tts-reel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          voice,
+          scenes: scenes.map((s) => ({
+            id: s.id,
+            narration: s.narration,
+            voice_style: s.voice_style,
+            duration: s.duration_sec,
+          })),
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        setVoiceSyncNotice(data.error || 'Could not synthesize Gemini voices.');
+        return;
+      }
+
+      const nextClips: SynthesizedClip[] = (data.clips || []).map(
+        (c: { id: string; audioBase64: string; mimeType: string; durationSec: number }) => {
+          if (!c.audioBase64) return { id: c.id, audioUrl: '', durationSec: c.durationSec };
+          const bin = atob(c.audioBase64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const blob = new Blob([bytes], { type: c.mimeType || 'audio/wav' });
+          return { id: c.id, audioUrl: URL.createObjectURL(blob), durationSec: c.durationSec };
+        }
+      );
+
+      const durs = Array.isArray(data.durations) ? (data.durations as number[]) : undefined;
+      setGeminiClips(nextClips);
+      if (durs && durs.length === scenes.length) {
+        setSyncedDurations(durs);
+        onUpdateEpisode({
+          ...episode,
+          voice_profile: {
+            engine: 'gemini',
+            voice_id: data.voice || voice,
+            speed: 1.0,
+            label: `Gemini ${data.voice || voice}`,
+          },
+          scenes: scenes.map((sc, i) => ({
+            ...sc,
+            duration_sec: durs[i] || sc.duration_sec,
+          })),
+        });
+      }
+      setStageEngine('html');
+      setCurrentTime(0);
+      spokenBeatRef.current = null;
+      setVoiceSyncNotice(
+        `Synced ${nextClips.length} Gemini (${data.voice}) voice tracks — timeline updated to spoken durations.`
+      );
+    } catch {
+      setVoiceSyncNotice('Network error while synthesizing Gemini TTS.');
+    } finally {
+      setSyncingVoice(false);
+    }
+  };
 
   const jumpToBeat = (idx: number) => {
     const clamped = Math.max(0, Math.min(scenes.length - 1, idx));
@@ -261,7 +397,32 @@ export function TimelineView({
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="inline-flex rounded bg-[#121722] border border-[#1F2737] p-0.5 mr-1">
+                <button
+                  type="button"
+                  onClick={() => setStageEngine('html')}
+                  className={`h-6 px-2.5 rounded text-[11px] font-semibold cursor-pointer ${
+                    stageEngine === 'html'
+                      ? 'bg-[#F59E0B] text-[#0B0E14]'
+                      : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+                  }`}
+                >
+                  HTML Player
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStageEngine('beats')}
+                  className={`h-6 px-2.5 rounded text-[11px] font-semibold cursor-pointer ${
+                    stageEngine === 'beats'
+                      ? 'bg-[#F59E0B] text-[#0B0E14]'
+                      : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+                  }`}
+                >
+                  Beat Editor
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={() => setAspect('16:9')}
@@ -284,18 +445,20 @@ export function TimelineView({
               >
                 9:16
               </button>
-              <button
-                type="button"
-                onClick={() => setShowCaptions((v) => !v)}
-                className={`h-7 px-2.5 rounded text-xs font-medium border cursor-pointer ${
-                  showCaptions
-                    ? 'bg-[#1E293B] text-[#F1F5F9] border-[#384764]'
-                    : 'bg-[#121722] text-[#64748B] border-[#1F2737]'
-                }`}
-              >
-                Captions
-              </button>
-              {aspect === '9:16' && (
+              {stageEngine === 'beats' && (
+                <button
+                  type="button"
+                  onClick={() => setShowCaptions((v) => !v)}
+                  className={`h-7 px-2.5 rounded text-xs font-medium border cursor-pointer ${
+                    showCaptions
+                      ? 'bg-[#1E293B] text-[#F1F5F9] border-[#384764]'
+                      : 'bg-[#121722] text-[#64748B] border-[#1F2737]'
+                  }`}
+                >
+                  Captions
+                </button>
+              )}
+              {aspect === '9:16' && stageEngine === 'beats' && (
                 <button
                   type="button"
                   onClick={() => setShowSafeZone((v) => !v)}
@@ -308,20 +471,29 @@ export function TimelineView({
           </div>
 
           <div className="flex-1 flex items-center justify-center min-h-[260px]">
-            <div className="w-full max-w-[920px]">
-              <HybridStage
-                episode={episode}
-                scene={scenes[playheadInfo.idx] || activeScene}
-                localTime={playheadInfo.localTime}
+            {stageEngine === 'html' ? (
+              <HTMLStagePreview
+                html={activeHtmlSource}
+                currentTime={currentTime}
                 aspect={aspect}
-                showCaptions={showCaptions}
-                showSafeZone={showSafeZone}
+                durations={syncedDurations}
               />
-            </div>
+            ) : (
+              <div className="w-full max-w-[920px]">
+                <HybridStage
+                  episode={episode}
+                  scene={scenes[playheadInfo.idx] || activeScene}
+                  localTime={playheadInfo.localTime}
+                  aspect={aspect}
+                  showCaptions={showCaptions}
+                  showSafeZone={showSafeZone}
+                />
+              </div>
+            )}
           </div>
 
           {/* Transport Controls */}
-          <div className="mt-3 flex items-center justify-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={() => jumpToBeat(safeIdx - 1)}
@@ -357,12 +529,25 @@ export function TimelineView({
                   ? 'bg-[#121722] text-[#F1F5F9] border-[#2E3A52]'
                   : 'bg-[#0B0E14] text-[#64748B] border-[#1F2737]'
               }`}
-              title="Toggle browser voice preview"
+              title="Toggle voice audio"
             >
               {voicePreviewOn ? <Volume2 className="w-3.5 h-3.5 text-[#F59E0B]" /> : <VolumeX className="w-3.5 h-3.5" />}
               Voice
             </button>
+            <button
+              type="button"
+              onClick={handleSyncGeminiVoice}
+              disabled={syncingVoice}
+              className="h-9 px-3.5 rounded-lg bg-[#121722] hover:bg-[#1E293B] border border-[#2E3A52] text-xs font-semibold text-[#F1F5F9] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              title="Synthesize all scenes with Gemini TTS & stretch HTML timeline to match real voice durations"
+            >
+              <Mic className="w-3.5 h-3.5 text-[#F59E0B]" />
+              {syncingVoice ? 'Synthesizing...' : 'Sync Gemini Voice'}
+            </button>
           </div>
+          {voiceSyncNotice && (
+            <div className="mt-2 text-center text-xs text-[#94A3B8]">{voiceSyncNotice}</div>
+          )}
         </div>
 
         {/* Right Beat Inspector */}
@@ -471,7 +656,6 @@ export function TimelineView({
             </label>
           </div>
 
-          {/* Locked Media Section */}
           <div className="pt-3 border-t border-[#1F2737] space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
@@ -509,7 +693,6 @@ export function TimelineView({
             )}
           </div>
 
-          {/* Quick Visual Layer Inserts */}
           <div className="pt-3 border-t border-[#1F2737] space-y-2">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
               Quick Add to Beat
@@ -554,7 +737,6 @@ export function TimelineView({
             )}
           </div>
 
-          {/* Short Extract Flag + Caveat */}
           <div className="pt-3 border-t border-[#1F2737] space-y-2">
             <label className="flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer">
               <input
@@ -619,7 +801,6 @@ export function TimelineView({
 
         <div className="flex-1 overflow-auto nle-scroll px-3 py-2">
           <div className="relative" style={{ width: `${trackWidth + 116}px` }}>
-            {/* Playhead Line */}
             <div
               className="absolute top-0 bottom-0 w-[2px] bg-[#F59E0B] z-30 pointer-events-none"
               style={{ left: `${116 + currentTime * pxPerSec}px` }}
@@ -641,12 +822,13 @@ export function TimelineView({
                   </div>
                   <div className="flex items-center gap-0.5 h-full">
                     {scenes.map((sc, idx) => {
-                      const w = Math.max(54, (Number(sc.duration_sec) || 4) * pxPerSec - 2);
+                      const d = offsets[idx]?.duration || Number(sc.duration_sec) || 4;
+                      const w = Math.max(54, d * pxPerSec - 2);
                       const isSel = idx === safeIdx;
                       let label = '';
                       let active = true;
                       if (track.key === 'bg') {
-                        label = sc.locked_media?.locked ? `Locked` : sc.broll_query || sc.background?.kind || 'Style';
+                        label = sc.locked_media?.locked ? 'Locked' : sc.broll_query || sc.background?.kind || 'Style';
                       } else if (track.key === 'data') {
                         label = sc.map_spec ? `Map: ${sc.map_spec.region}` : sc.chart_spec ? `Chart: ${sc.chart_spec.kind}` : sc.flow_spec ? 'Flow' : '';
                         active = Boolean(label);
@@ -656,7 +838,7 @@ export function TimelineView({
                       } else if (track.key === 'cap') {
                         label = sc.data?.headline || sc.id;
                       } else if (track.key === 'vo') {
-                        label = `${Number(sc.duration_sec).toFixed(1)}s`;
+                        label = `${d.toFixed(1)}s${geminiClips[idx]?.audioUrl ? ' · Gemini' : ''}`;
                       }
                       return (
                         <button

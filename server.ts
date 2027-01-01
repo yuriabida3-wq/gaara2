@@ -1133,9 +1133,10 @@ ${notes}`,
         });
         rawText = interaction.output_text?.trim() || '';
       } catch {
-        const fallbackResp = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: `Generate a TechPulse Studio episode JSON.
+        const fallbackResp = await ai.interactions.create({
+          model: 'gemini-4-neon',
+          system_instruction: SYSTEM_PROMPT,
+          input: `Generate a TechPulse Studio episode JSON.
 Target format: ${format}
 Target length: ${sceneTarget}
 Accent theme: ${accent}
@@ -1147,13 +1148,14 @@ ${topicHint ? `Topic focus: ${topicHint}` : ''}
 
 VERIFIED RESEARCH NOTES:
 ${notes}`,
-          config: {
-            systemInstruction: SYSTEM_PROMPT,
-            responseMimeType: 'application/json',
-            responseSchema: EPISODE_RESPONSE_SCHEMA,
+          store: false,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: EPISODE_RESPONSE_SCHEMA,
           },
         });
-        rawText = (fallbackResp.text || '').trim();
+        rawText = fallbackResp.output_text?.trim() || '';
       }
 
       if (!rawText) {
@@ -1281,6 +1283,223 @@ ${notes}`,
       }
     }
     return res.status(502).json({ error: lastErr });
+  });
+
+  const wrapPcmAsWavIfNeeded = (rawBuf: Buffer): { wavBuf: Buffer; durationSec: number } => {
+    if (rawBuf.length >= 44 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF') {
+      const byteRate = rawBuf.readUInt32LE(28) || 48000;
+      let dataSize = rawBuf.length - 44;
+      for (let off = 12; off + 8 <= Math.min(rawBuf.length, 256); ) {
+        const chunkId = rawBuf.subarray(off, off + 4).toString('ascii');
+        const chunkSize = rawBuf.readUInt32LE(off + 4);
+        if (chunkId === 'data') {
+          dataSize = chunkSize;
+          break;
+        }
+        off += 8 + chunkSize;
+      }
+      const durationSec = Math.max(0.4, Math.round((dataSize / byteRate) * 1000) / 1000);
+      return { wavBuf: rawBuf, durationSec };
+    }
+    const sampleRate = 24000;
+    const channels = 1;
+    const bitsPerSample = 16;
+    const byteRate = sampleRate * channels * (bitsPerSample / 8);
+    const header = Buffer.alloc(44);
+    header.write('RIFF', 0);
+    header.writeUInt32LE(36 + rawBuf.length, 4);
+    header.write('WAVE', 8);
+    header.write('fmt ', 12);
+    header.writeUInt32LE(16, 16);
+    header.writeUInt16LE(1, 20);
+    header.writeUInt16LE(channels, 22);
+    header.writeUInt32LE(sampleRate, 24);
+    header.writeUInt32LE(byteRate, 28);
+    header.writeUInt16LE(channels * (bitsPerSample / 8), 32);
+    header.writeUInt16LE(bitsPerSample, 34);
+    header.write('data', 36);
+    header.writeUInt32LE(rawBuf.length, 40);
+    const wavBuf = Buffer.concat([header, rawBuf]);
+    const durationSec = Math.max(0.4, Math.round((rawBuf.length / byteRate) * 1000) / 1000);
+    return { wavBuf, durationSec };
+  };
+
+  app.post('/api/tts-reel', async (req, res) => {
+    const rawScenes = Array.isArray(req.body?.scenes) ? req.body.scenes.slice(0, 18) : [];
+    const voice =
+      typeof req.body?.voice === 'string' &&
+      ['Charon', 'Fenrir', 'Kore', 'Puck', 'Zephyr'].includes(req.body.voice)
+        ? req.body.voice
+        : 'Charon';
+
+    if (rawScenes.length === 0) {
+      return res.status(400).json({ error: 'Provide scenes[] with narration text.' });
+    }
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured on the server yet.',
+      });
+    }
+
+    const basePersona =
+      'Natural human creator speaking calmly and thoughtfully close to a studio microphone — warm chest resonance, subtle conversational pauses, relaxed emphasis on key numbers, clear enunciation through the final word';
+    const requestedModel = process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts';
+    const primaryModel = requestedModel.startsWith('gemini-3.8-') ? requestedModel : 'gemini-3.8-flash-tts';
+    const modelCandidates = Array.from(new Set([primaryModel, 'gemini-3.8-flash-lite-tts']));
+
+    const clips: Array<{ id: string; audioBase64: string; mimeType: string; durationSec: number }> = [];
+    const durations: number[] = [];
+    let usedModel = primaryModel;
+
+    try {
+      for (let i = 0; i < rawScenes.length; i++) {
+        const sc = rawScenes[i] || {};
+        const id = String(sc.id || `scene_${i + 1}`);
+        const text = cleanSpokenText(String(sc.narration || sc.narasi || sc.text || ''));
+        const sceneDir = typeof sc.voice_style === 'string' && sc.voice_style.trim() ? sc.voice_style.trim() : '';
+        const fallbackDur = Math.max(1.5, Number(sc.duration || sc.dur || 3.5));
+
+        if (!text) {
+          clips.push({ id, audioBase64: '', mimeType: 'audio/wav', durationSec: fallbackDur });
+          durations.push(fallbackDur);
+          continue;
+        }
+
+        let synthAudio: { wavBuf: Buffer; durationSec: number } | null = null;
+        let lastErr = '';
+        for (const sdkModel of modelCandidates) {
+          try {
+            const voiceStyle = sceneDir ? `${basePersona}. Beat direction: ${sceneDir}` : basePersona;
+            const interaction = await audioAi.interactions.create({
+              model: sdkModel,
+              input: [
+                {
+                  type: 'text',
+                  text,
+                  annotations: [{ type: 'speech_metadata', style: voiceStyle }],
+                },
+              ],
+              response_format: { type: 'audio' },
+              generation_config: { speech_config: [{ language: 'en-US', voice }] },
+              store: false,
+            });
+            const dataB64 = interaction.output_audio?.data;
+            if (dataB64) {
+              const rawBuf = Buffer.from(dataB64, 'base64');
+              synthAudio = wrapPcmAsWavIfNeeded(rawBuf);
+              usedModel = sdkModel;
+              break;
+            }
+          } catch (err) {
+            lastErr = (err as Error)?.message || 'TTS request error';
+          }
+        }
+
+        if (!synthAudio) {
+          return res.status(502).json({ error: `Gemini TTS failed on scene "${id}": ${lastErr}` });
+        }
+
+        const sceneDur = Math.max(1.5, Math.round((synthAudio.durationSec + 0.36) * 100) / 100);
+        clips.push({
+          id,
+          audioBase64: synthAudio.wavBuf.toString('base64'),
+          mimeType: 'audio/wav',
+          durationSec: sceneDur,
+        });
+        durations.push(sceneDur);
+      }
+
+      return res.json({ voice, model: usedModel, clips, durations });
+    } catch (err) {
+      return res.status(502).json({ error: (err as Error)?.message || 'Batch TTS synthesis failed.' });
+    }
+  });
+
+  app.post('/api/generate-html-reel', async (req, res) => {
+    const topic = typeof req.body?.topic === 'string' ? req.body.topic.trim().slice(0, 200) : '';
+    const notes = typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 6000) : '';
+    const aspect = req.body?.aspect === '16:9' ? '16:9' : '9:16';
+    const voice = typeof req.body?.voice === 'string' && req.body.voice.trim() ? req.body.voice.trim() : 'Charon';
+    const bg = typeof req.body?.bg === 'string' ? req.body.bg : '#0E131D';
+    const accent = typeof req.body?.accent === 'string' ? req.body.accent : '#F59E0B';
+    const accent2 = typeof req.body?.accent2 === 'string' ? req.body.accent2 : '#38BDF8';
+
+    if (!topic && notes.length < 20) {
+      return res.status(400).json({ error: 'Provide a topic or at least 20 characters of notes.' });
+    }
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured on the server yet. Copy the HTML Master Prompt to any external AI, or add GEMINI_API_KEY in Secrets.',
+      });
+    }
+
+    const dims = aspect === '9:16' ? '1080×1920 vertical canvas' : '1920×1080 widescreen canvas';
+    const htmlPrompt = `You are a senior motion-graphics engineer. Write ONE complete self-contained <!doctype html> animation reel file (no external CDNs) for a ${dims}.
+Topic: ${topic || 'Visual Explainer'}
+${notes ? `Notes / Facts:\n${notes}\n` : ''}
+Colors: background=${bg}, primary accent=${accent}, secondary accent=${accent2}, text=#F8FAFC.
+Locked Voice: ${voice}
+
+MUST IMPLEMENT EXACT CONTRACT:
+1. window.SCENES = [ { id, narration, voice_style, dur }, ... ] (5-7 tight human spoken scenes).
+2. window.setTimeline = function(durations) { ... } computing STARTS, DURS, window.TOTAL. Call window.setTimeline(window.SCENES.map(s => s.dur)) at startup.
+3. window.seek = function(t) { ... } rendering strictly as a pure deterministic function of time t (seconds) on <canvas id="stage">. NEVER use requestAnimationFrame or setInterval inside seek.
+4. Make every beat rich and alive: die-cut white-bordered sticker badges popping with easeOutBack, expressive animated mascot/character or vector icons (blinking/bouncing/mouth movement), animated bars/counters/diagrams, and crisp word-by-word bottom subtitles.
+Output ONLY the raw <!doctype html>...</html> file.`;
+
+    for (const model of ['gemini-helium', 'gemini-4-neon']) {
+      try {
+        const interaction = await ai.interactions.create({
+          model,
+          input: htmlPrompt,
+          store: false,
+        });
+        const out = (interaction.output_text || '').trim();
+        const docMatch = out.match(/<!doctype\s+html[\s\S]*?<\/html>/i) || out.match(/<html[\s\S]*?<\/html>/i);
+        if (docMatch) {
+          return res.json({ html: docMatch[0], model });
+        }
+      } catch {
+        // try next model
+      }
+    }
+    return res.status(502).json({ error: 'Could not generate a valid HTML reel from Gemini.' });
+  });
+
+  app.post('/api/reels/save', (req, res) => {
+    const rawId = String(req.body?.id || '').trim().toLowerCase();
+    const html = typeof req.body?.html === 'string' ? req.body.html : '';
+    const safeId = sanitizeId(rawId);
+    if (!safeId || safeId.length < 2 || safeId.length > 64) {
+      return res.status(400).json({ error: 'Reel id must be 2-64 alphanumeric/hyphen characters.' });
+    }
+    if (!html || !/<html/i.test(html)) {
+      return res.status(400).json({ error: 'Provide valid HTML content.' });
+    }
+    const epDir = path.resolve(EPISODES_DIR, safeId);
+    if (!epDir.startsWith(EPISODES_DIR + path.sep)) {
+      return res.status(400).json({ error: 'Invalid episode path.' });
+    }
+    try {
+      fs.mkdirSync(epDir, { recursive: true });
+      const target = path.join(epDir, 'reel.html');
+      fs.writeFileSync(target, html, 'utf-8');
+      return res.json({ ok: true, id: safeId, path: `episodes/${safeId}/reel.html` });
+    } catch (err) {
+      return res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.get('/api/reels/:id', (req, res) => {
+    const safeId = sanitizeId(req.params.id);
+    if (!safeId || safeId !== req.params.id) {
+      return res.status(400).json({ error: 'Invalid reel id.' });
+    }
+    const target = path.resolve(EPISODES_DIR, safeId, 'reel.html');
+    if (!target.startsWith(EPISODES_DIR + path.sep) || !fs.existsSync(target)) {
+      return res.status(404).json({ error: 'Saved reel.html not found.' });
+    }
+    return res.json({ id: safeId, html: fs.readFileSync(target, 'utf-8') });
   });
 
   const isProd = process.env.NODE_ENV === 'production';

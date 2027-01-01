@@ -1,0 +1,201 @@
+{
+  "id": "osama-bin-laden-history",
+  "slug": "osama-bin-laden-history",
+  "title": "Osama bin Laden: A Historical Timeline (1957–2011)",
+  "topic": "Historical timeline of Osama bin Laden from Riyadh 1957 through Afghanistan, Sudan, 2001, and Abbottabad 2011",
+  "format": "short",
+  "accent": "amber",
+  "style_pack": "editorial_news",
+  "visual_engine": "hybrid",
+  "music_mood": "doc_minimal",
+  "voice_mode": "human_only",
+  "voice_profile": {
+    "engine": "gemini",
+    "voice_id": "Charon",
+    "speed": 1.0,
+    "rate": "+0%",
+    "label": "Gemini Charon (Warm Doc)"
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "label": "Encyclopaedia Britannica — Osama bin Laden Biography",
+      "publisher": "Encyclopaedia Britannica",
+      "url": "https://www.britannica.com/biography/Osama-bin-Laden",
+      "published_at": "2024-05-01"
+    },
+    {
+      "id": "s2",
+      "label": "The 9/11 Commission Report — Historical Context",
+      "publisher": "U.S. National Commission on Terrorist Attacks",
+      "url": "https://www.9-11commission.gov/report/",
+      "published_at": "2004-07-22"
+    }
+  ],
+  "packaging": {
+    "title_options": [
+      "Osama bin Laden: A Historical Timeline (1957–2011)",
+      "How History Shifted Across 5 Decades: 1957 to 2011"
+    ],
+    "thumbnail_text": "1957 TO 2011",
+    "description": "A factual historical timeline tracing the major geographic shifts and documented milestones from Riyadh in 1957 to Abbottabad in 2011.",
+    "tags": ["history", "documentary", "timeline", "geopolitics"],
+    "ai_disclosure_note": "Produced with scripted historical narration and procedural vector map and timeline animation."
+  },
+  "scenes": [
+    {
+      "id": "riyadh_1957",
+      "type": "big_stat",
+      "duration_sec": 6.5,
+      "chapter": "01 · ORIGINS",
+      "export_short": true,
+      "voice_style": "measured, calm, authoritative documentary tone",
+      "sfx": "impact",
+      "transition_in": "zoom",
+      "camera_motion": "ken_burns_in",
+      "source_ids": ["s1"],
+      "narration": "In 1957, Osama bin Laden was born in Riyadh, Saudi Arabia, into one of the kingdom's wealthiest construction families.",
+      "data": {
+        "eyebrow": "1957 · RIYADH, SAUDI ARABIA",
+        "headline": "BORN INTO WEALTH IN 1957",
+        "subline": "Early life and civil engineering studies in Jeddah",
+        "stat_value": 1957,
+        "stat_label": "Year of birth in Riyadh, Saudi Arabia",
+        "caveat": "Historical record based on Britannica & 9/11 Commission Report"
+      }
+    },
+    {
+      "id": "afghan_1979",
+      "type": "evidence_pan",
+      "duration_sec": 7.5,
+      "chapter": "02 · 1979–1989",
+      "export_short": true,
+      "voice_style": "clear, steady journalistic pacing",
+      "sfx": "whoosh",
+      "transition_in": "slide",
+      "camera_motion": "pan_right",
+      "source_ids": ["s1", "s2"],
+      "narration": "Everything changed after the 1979 Soviet invasion of Afghanistan, when he traveled to Pakistan's border to fund and organize fighters.",
+      "map_spec": {
+        "region": "middle_east",
+        "title": "Riyadh to the Afghan Border (1979–1989)",
+        "highlight_countries": ["Saudi Arabia", "Afghanistan", "Pakistan"],
+        "pins": [
+          { "name": "Riyadh", "label": "Riyadh" },
+          { "name": "Peshawar", "label": "Peshawar" },
+          { "name": "Kabul", "label": "Kabul" }
+        ],
+        "arcs": [
+          { "from": "Riyadh", "to": "Peshawar" },
+          { "from": "Peshawar", "to": "Kabul" }
+        ]
+      },
+      "data": {
+        "eyebrow": "SOVIET-AFGHAN WAR",
+        "headline": "THE 1979 TURNING POINT",
+        "subline": "Logistics & funding hubs across the Durand Line"
+      }
+    },
+    {
+      "id": "alqaeda_1988",
+      "type": "headline_zoom",
+      "duration_sec": 7.0,
+      "chapter": "03 · 1988",
+      "voice_style": "deliberate analytical documentary tone",
+      "sfx": "ping",
+      "transition_in": "wipe",
+      "source_ids": ["s2"],
+      "narration": "By 1988, as Soviet forces withdrew, his network formally established Al-Qaeda to keep transnational fighters connected.",
+      "flow_spec": {
+        "title": "1988 Organizational Structure",
+        "nodes": [
+          { "id": "n1", "label": "Private Funding & Charities" },
+          { "id": "n2", "label": "Maktab al-Khidamat Logistics" },
+          { "id": "n3", "label": "Al-Qaeda Core Formed (1988)", "highlight": true }
+        ]
+      },
+      "data": {
+        "eyebrow": "PESHAWAR · 1988",
+        "headline": "BUILDING A GLOBAL NETWORK",
+        "subline": "Transition from regional conflict to transnational organization"
+      }
+    },
+    {
+      "id": "sudan_1991",
+      "type": "timeline_node",
+      "duration_sec": 7.5,
+      "chapter": "04 · 1991–1996",
+      "voice_style": "focused narrative momentum",
+      "sfx": "whoosh",
+      "transition_in": "slide",
+      "source_ids": ["s1", "s2"],
+      "narration": "After opposing U.S. troops in Saudi Arabia, he moved to Sudan in 1991, lost his citizenship, and returned to Afghanistan in 1996.",
+      "data": {
+        "eyebrow": "EXILE & RELOCATION",
+        "headline": "FIVE YEARS IN KHARTOUM",
+        "subline": "Diplomatic pressure forced a return to Afghanistan",
+        "steps": [
+          { "date": "1991", "title": "Relocates to Khartoum, Sudan", "detail": "Builds infrastructure and commercial networks" },
+          { "date": "1994", "title": "Saudi Citizenship Revoked", "detail": "Assets frozen following opposition statements" },
+          { "date": "1996", "title": "Expelled Back to Afghanistan", "detail": "Arrives in Jalalabad under Taliban protection", "active": true }
+        ]
+      }
+    },
+    {
+      "id": "manhunt_2001",
+      "type": "bench_race",
+      "duration_sec": 7.5,
+      "chapter": "05 · 2001–2011",
+      "export_short": true,
+      "voice_style": "grave, precise documentary cadence",
+      "sfx": "riser",
+      "transition_in": "fade",
+      "source_ids": ["s2"],
+      "narration": "Following the September 11 attacks in 2001, the United States launched a decade-long global intelligence hunt across borders.",
+      "chart_spec": {
+        "kind": "bar",
+        "title": "Years Between Major Turning Points",
+        "items": [
+          { "label": "Soviet-Afghan Era (1979–89)", "value": 10, "max_value": 12, "unit": " yrs" },
+          { "label": "Sudan Exile (1991–96)", "value": 5, "max_value": 12, "unit": " yrs" },
+          { "label": "Post-9/11 Search (2001–11)", "value": 10, "max_value": 12, "unit": " yrs", "highlight": true }
+        ]
+      },
+      "data": {
+        "eyebrow": "SEPTEMBER 11, 2001",
+        "headline": "A TEN-YEAR MANHUNT",
+        "subline": "3,521 days between September 11 and May 2011"
+      }
+    },
+    {
+      "id": "abbottabad_2011",
+      "type": "evidence_pan",
+      "duration_sec": 7.0,
+      "chapter": "06 · MAY 2011",
+      "export_short": true,
+      "voice_style": "measured concluding documentary tone",
+      "sfx": "impact",
+      "transition_in": "zoom",
+      "source_ids": ["s1"],
+      "narration": "On May 2, 2011, U.S. special forces located and killed him inside a walled compound in Abbottabad, closing a pivotal chapter.",
+      "map_spec": {
+        "region": "asia",
+        "title": "Abbottabad, Pakistan (May 2, 2011)",
+        "highlight_countries": ["Pakistan", "Afghanistan"],
+        "pins": [
+          { "name": "Kabul", "label": "Kabul" },
+          { "name": "Islamabad", "label": "Islamabad" },
+          { "name": "Abbottabad", "label": "Abbottabad" }
+        ],
+        "arcs": [
+          { "from": "Kabul", "to": "Abbottabad" }
+        ]
+      },
+      "data": {
+        "eyebrow": "OPERATION NEPTUNE SPEAR",
+        "headline": "MAY 2, 2011 · ABBOTTABAD",
+        "subline": "End of a 10-year search and a major shift in modern history"
+      }
+    }
+  ]
+}

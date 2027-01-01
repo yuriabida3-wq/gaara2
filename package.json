@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "validate:episode": "node pipeline/01_validate.mjs episodes/sample-ai-bench/episode.json"
+    "validate:episode": "node pipeline/01_validate.mjs episodes/sample-ai-bench/episode.json",
+    "render:local": "node scripts/render_local.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
