@@ -202,7 +202,8 @@ jobs:
           fi
           URLS=$(echo "$URLS" | xargs || true)
           if [ -n "$URLS" ]; then
-            pip install --upgrade yt-dlp || true
+            pip install --upgrade "yt-dlp[default]" || true
+            pip install --upgrade curl-cffi || true
             python3 pipeline/02c_fetch_urls.py "$SRC_DIR" "$URLS"
           fi
 

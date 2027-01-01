@@ -6,24 +6,16 @@ or YouTube into episodes/<id>/assets/sources/ right before scene detection & EDL
 """
 from __future__ import annotations
 
-import os
 import re
-import subprocess
 import sys
 import urllib.request
 from pathlib import Path
 
+_PIPELINE_DIR = str(Path(__file__).resolve().parent)
+if _PIPELINE_DIR not in sys.path:
+    sys.path.insert(0, _PIPELINE_DIR)
 
-def normalize_url(url: str) -> str:
-    # Google Drive share links -> virus-scan-safe direct usercontent download
-    m = re.search(r"drive\.google\.com/(?:file/d/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)", url)
-    if m:
-        return f"https://drive.usercontent.google.com/download?id={m.group(1)}&export=download&confirm=t"
-    # Dropbox links -> force raw download
-    if "dropbox.com/" in url:
-        clean = re.sub(r"([?&])dl=0\b", "", url).rstrip("?&")
-        return clean + ("&dl=1" if "?" in clean else "?dl=1")
-    return url
+from yt_helper import download_youtube_video, is_youtube_url, normalize_url  # noqa: E402
 
 
 def main() -> None:
@@ -39,43 +31,31 @@ def main() -> None:
         out_file = src_dir / f"external_{idx}.mp4"
         url = normalize_url(raw_url)
 
-        if re.search(r"(youtube\.com|youtu\.be)", url, re.I):
-            cmd = [
-                "yt-dlp",
-                "-f",
-                "bv*[height<=1080][ext=mp4]/b[ext=mp4]/b",
-                "--no-playlist",
-                "--max-filesize",
-                "150M",
-                "-o",
-                str(out_file),
+        if is_youtube_url(url):
+            res = download_youtube_video(
                 url,
-            ]
-            ck = None
-            cookies = os.environ.get("YT_COOKIES", "").strip()
-            try:
-                if cookies:
-                    import base64
-                    import tempfile
-
-                    tf = tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8")
-                    ck = Path(tf.name)
-                    try:
-                        decoded = base64.b64decode(cookies).decode("utf-8")
-                        tf.write(decoded if "Netscape" in decoded else cookies)
-                    except Exception:
-                        tf.write(cookies)
-                    tf.close()
-                    cmd.extend(["--cookies", str(ck)])
-                res = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
-            finally:
-                if ck and ck.exists():
-                    ck.unlink(missing_ok=True)
-            if res.returncode == 0 and out_file.exists() and out_file.stat().st_size > 16384:
-                print(f"[fetch] Downloaded YouTube clip -> {out_file.name} ({out_file.stat().st_size // 1024} KB)")
+                str(src_dir / f"external_{idx}.%(ext)s"),
+                dest_dir=src_dir,
+                format_selector="bv*[height<=1080][ext=mp4]+ba[ext=m4a]/bv*[height<=1080]+ba/b[height<=1080]/b",
+                max_filesize="150M",
+                with_subs=False,
+                print_json=False,
+                timeout=210,
+            )
+            dl_path = res.get("mp4_path")
+            if res.get("ok") and dl_path and dl_path.exists():
+                if dl_path != out_file:
+                    out_file.unlink(missing_ok=True)
+                    dl_path.rename(out_file)
+                print(
+                    f"[fetch] Downloaded YouTube clip ({res.get('strategy')}) -> "
+                    f"{out_file.name} ({out_file.stat().st_size // 1024} KB)"
+                )
             else:
-                out_file.unlink(missing_ok=True)
-                print(f"[fetch] WARN YouTube blocked datacenter download ({raw_url}): {(res.stderr or '')[:160]}")
+                print(
+                    f"[fetch] WARN skipped YouTube clip ({raw_url}): {res.get('error')}. "
+                    f"Continuing render without it (direct MP4 / Google Drive / Dropbox links bypass YouTube checks)."
+                )
             continue
 
         try:

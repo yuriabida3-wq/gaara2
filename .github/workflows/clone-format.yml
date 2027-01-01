@@ -30,10 +30,15 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install FFmpeg & yt-dlp
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install FFmpeg & yt-dlp (cookie-less JS + TLS helpers)
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-          pip install --upgrade yt-dlp
+          pip install --upgrade "yt-dlp[default]"
+          pip install --upgrade curl-cffi || echo "info: optional curl-cffi skipped"
 
       - name: Extract format blueprint (pacing, palette, audio cadence)
         env:
