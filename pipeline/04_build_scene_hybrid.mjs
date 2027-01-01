@@ -205,20 +205,22 @@ function renderMapHtml(mapSpec, sp) {
     .join('');
 
   const pinsSvg = pinPts
-    .map((p) => {
+    .map((p, idx) => {
       const lbl = p.label || p.name;
-      const bw = lbl.length * 7.8 + 16;
+      const bw = Math.max(54, lbl.length * 7.8 + 16);
+      const hasRightNeighbor = pinPts.some((o, oi) => oi !== idx && o.x > p.x && o.x - p.x < bw + 26 && Math.abs(o.y - p.y) < 34);
+      const lx = hasRightNeighbor ? -(bw + 10) : 10;
       return `<g transform="translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})">
         <circle r="12" fill="none" stroke="${sp.accent2}" stroke-width="1.6" opacity="0.55" />
         <circle r="6" fill="${sp.accent}" stroke="${sp.bg}" stroke-width="2" />
-        <rect x="10" y="-13" width="${bw}" height="22" rx="4" fill="${sp.bg}" fill-opacity="0.88" stroke="${sp.border}" />
-        <text x="18" y="2" fill="${sp.text}" font-size="12" font-weight="700" font-family="DM Sans,sans-serif">${esc(lbl)}</text>
+        <rect x="${lx}" y="-13" width="${bw}" height="22" rx="4" fill="${sp.bg}" fill-opacity="0.90" stroke="${sp.border}" />
+        <text x="${lx + 8}" y="2" fill="${sp.text}" font-size="12" font-weight="700" font-family="DM Sans,sans-serif">${esc(lbl)}</text>
       </g>`;
     })
     .join('');
 
-  return `<div style="position:relative;width:100%;max-height:620px;border-radius:20px;overflow:hidden;border:1px solid ${sp.border};background:${sp.mode === 'light' ? 'rgba(226,232,240,0.55)' : 'rgba(8,13,22,0.88)'};">
-    <svg viewBox="0 0 ${regionData.w} ${regionData.h}" style="width:100%;height:auto;display:block;">
+  return `<div style="position:relative;width:100%;height:620px;border-radius:20px;overflow:hidden;border:1px solid ${sp.border};background:${sp.mode === 'light' ? 'rgba(226,232,240,0.55)' : 'rgba(8,13,22,0.88)'};display:flex;align-items:center;justify-content:center;">
+    <svg viewBox="0 0 ${regionData.w} ${regionData.h}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;">
       ${pathsSvg}
       ${arcsSvg}
       ${pinsSvg}
@@ -254,16 +256,19 @@ function renderChartHtml(chart, sp) {
       for (let k = 0; k < cnt && pool.length < nDots; k++) pool.push(c);
     });
     while (pool.length < nDots) pool.push(sp.alt);
-    let dots = '';
-    let di = 0;
+    const rawDots = [];
     for (let r = 0; r < 5; r++) {
       const rad = 110 + r * 36;
       const cnt = Math.round((nDots / 5) * (0.7 + r * 0.14));
-      for (let j = 0; j < cnt && di < nDots; j++) {
+      for (let j = 0; j < cnt && rawDots.length < nDots; j++) {
         const ang = Math.PI - (j / Math.max(1, cnt - 1)) * Math.PI;
-        dots += `<circle cx="${(460 + Math.cos(ang) * rad).toFixed(1)}" cy="${(340 - Math.sin(ang) * rad).toFixed(1)}" r="10" fill="${pool[di++]}" />`;
+        rawDots.push({ cx: 460 + Math.cos(ang) * rad, cy: 340 - Math.sin(ang) * rad, ang });
       }
     }
+    rawDots.sort((a, b) => b.ang - a.ang || a.cx - b.cx);
+    const dots = rawDots
+      .map((d, di) => `<circle cx="${d.cx.toFixed(1)}" cy="${d.cy.toFixed(1)}" r="10" fill="${pool[di] || sp.alt}" />`)
+      .join('');
     const legend = items
       .map((it, idx) => {
         const c = it.color || (it.highlight ? sp.accent : colors[(idx + 1) % colors.length]);

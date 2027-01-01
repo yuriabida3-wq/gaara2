@@ -913,7 +913,7 @@ async function createApp() {
           try {
             const parsed = JSON.parse(fs.readFileSync(epPath, 'utf-8'));
             return {
-              id: parsed.id || d.name,
+              id: d.name,
               title: parsed.title || d.name,
               format: parsed.format || 'long',
               accent: parsed.accent || 'cyan',

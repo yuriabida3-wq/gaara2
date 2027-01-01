@@ -73,20 +73,25 @@ export function ChartVisual({ spec, stylePack, progress, compact = false }: Char
     while (assignedColors.length < seatsToDraw) assignedColors.push(stylePack.surfaceAlt);
 
     const rows = compact ? 4 : 5;
-    const dots: Array<{ x: number; y: number; color: string }> = [];
-    let dotIdx = 0;
+    const rawDots: Array<{ x: number; y: number; angle: number }> = [];
     for (let r = 0; r < rows; r++) {
       const radius = 58 + r * (compact ? 15 : 22);
       const countInRow = Math.round((seatsToDraw / rows) * (0.7 + r * 0.14));
-      for (let j = 0; j < countInRow && dotIdx < seatsToDraw; j++) {
+      for (let j = 0; j < countInRow && rawDots.length < seatsToDraw; j++) {
         const angle = Math.PI - (j / Math.max(1, countInRow - 1)) * Math.PI;
-        dots.push({
+        rawDots.push({
           x: 220 + Math.cos(angle) * radius,
           y: 195 - Math.sin(angle) * radius,
-          color: assignedColors[dotIdx++],
+          angle,
         });
       }
     }
+    rawDots.sort((a, b) => b.angle - a.angle || a.x - b.x);
+    const dots: Array<{ x: number; y: number; color: string }> = rawDots.map((d, idx) => ({
+      x: d.x,
+      y: d.y,
+      color: assignedColors[idx] || stylePack.surfaceAlt,
+    }));
 
     const visibleDots = Math.max(1, Math.round(dots.length * p));
     return (

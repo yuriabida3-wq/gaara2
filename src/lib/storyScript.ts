@@ -81,14 +81,17 @@ function parseChartItems(raw: string): ChartDatum[] {
     .map((p) => p.trim())
     .filter(Boolean);
 
+  const META_KEYS = new Set(['total', 'majority', 'unit', 'title', 'subtitle']);
   const items: ChartDatum[] = [];
   for (const part of parts) {
     const kv = part.match(/^(.+?)\s*[:=]\s*([-+]?[\d,.]+)\s*([a-zA-Z%$€£/]*)\s*(\*)?$/);
     if (kv) {
+      const lbl = kv[1].trim();
+      if (META_KEYS.has(lbl.toLowerCase())) continue;
       const val = Number(kv[2].replace(/,/g, ''));
       if (Number.isFinite(val)) {
         items.push({
-          label: kv[1].trim(),
+          label: lbl,
           value: val,
           unit: kv[3]?.trim() || undefined,
           highlight: Boolean(kv[4]),
@@ -622,7 +625,7 @@ export function parseStoryScript(input: string): StoryScriptParseResult {
           const kv = parseKeyValues(arg);
           current.chartSpec = {
             kind: chartKind,
-            title: titlePart ? titlePart.replace(/^["']|["']$/g, '').trim() : kv.title || undefined,
+            title: titlePart ? titlePart.trim().replace(/^["']|["']$/g, '').trim() : kv.title || undefined,
             subtitle: kv.subtitle || undefined,
             unit: kv.unit || (arg.includes('%') ? '%' : undefined),
             items: items.length ? items : [{ label: 'Group A', value: 55, max_value: 100, highlight: true }, { label: 'Group B', value: 45, max_value: 100 }],
