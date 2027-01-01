@@ -1,4 +1,39 @@
-export type AccentTheme = 'cyan' | 'red' | 'amber' | 'violet';
+export type AccentTheme = 'cyan' | 'red' | 'amber' | 'violet' | (string & {});
+export type VisualEngine = 'auto' | 'cards' | 'stickman' | 'whiteboard' | 'kinetic';
+export type ThemeFontStyle = 'clean' | 'hand' | 'editorial' | 'bold' | 'mono';
+export type StickmanPose = 'neutral' | 'thinking' | 'pointing' | 'running' | 'celebrating' | 'shocked' | 'shrug';
+export type ExplainerIcon =
+  | 'auto'
+  | 'none'
+  | 'lightbulb'
+  | 'coin'
+  | 'chart_up'
+  | 'chart_down'
+  | 'clock'
+  | 'robot'
+  | 'rocket'
+  | 'check'
+  | 'cross'
+  | 'warning'
+  | 'factory'
+  | 'soccer'
+  | 'bolt'
+  | 'brain'
+  | 'target'
+  | 'scale';
+
+export interface EpisodeTheme {
+  name?: string;
+  mode: 'light' | 'dark';
+  bg: string;
+  surface: string;
+  text: string;
+  muted?: string;
+  accent: string;
+  accent2?: string;
+  font_style?: ThemeFontStyle;
+  visual_style?: 'stickman_minimal' | 'whiteboard' | 'storybook' | 'kinetic_clean' | 'retro_crt' | 'tech_dark';
+}
 export type BackdropTheme = 'auto' | 'studio' | 'space' | 'ai' | 'finance' | 'nature';
 export type SceneMediaKind = 'auto' | 'photo' | 'video';
 export type StyleBlueprint =
@@ -165,6 +200,10 @@ export interface EpisodeScene {
   broll_query?: string;
   backdrop_theme?: BackdropTheme;
   media_kind?: SceneMediaKind;
+  stickman_pose?: StickmanPose;
+  visual_cue?: string;
+  anchor_word?: string;
+  icon?: ExplainerIcon;
   data: SceneData;
 }
 
@@ -185,6 +224,9 @@ export interface Episode {
   accent: AccentTheme;
   backdrop_theme?: BackdropTheme;
   style_blueprint?: StyleBlueprint;
+  visual_engine?: VisualEngine;
+  theme?: EpisodeTheme;
+  format_ref?: string;
   voice_mode?: VoiceMode;
   signature_test?: string;
   creator_pov?: string;
@@ -284,6 +326,28 @@ export const ACCENT_PALETTES: Record<
     label: 'Violet Horizon',
   },
 };
+
+export function getAccentPalette(accent: AccentTheme): {
+  hex: string;
+  rgb: string;
+  secondary: string;
+  label: string;
+} {
+  if (accent && ACCENT_PALETTES[accent]) return ACCENT_PALETTES[accent];
+  const raw = String(accent || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
+    const r = parseInt(raw.slice(1, 3), 16);
+    const g = parseInt(raw.slice(3, 5), 16);
+    const b = parseInt(raw.slice(5, 7), 16);
+    const sec = `#${Math.round(r * 0.72 + 255 * 0.28).toString(16).padStart(2, '0')}${Math.round(
+      g * 0.72 + 255 * 0.28
+    )
+      .toString(16)
+      .padStart(2, '0')}${Math.round(b * 0.72 + 255 * 0.28).toString(16).padStart(2, '0')}`;
+    return { hex: raw, rgb: `${r}, ${g}, ${b}`, secondary: sec, label: `Custom ${raw}` };
+  }
+  return ACCENT_PALETTES.cyan;
+}
 
 export const SCENE_TYPE_LABELS: Record<SceneType, string> = {
   hook_slam: 'Hook Slam',

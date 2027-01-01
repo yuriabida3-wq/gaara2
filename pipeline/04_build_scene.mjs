@@ -695,7 +695,21 @@ function main() {
   const isVertical = aspect === '9:16';
   const width = isVertical ? 1080 : 1920;
   const height = isVertical ? 1920 : 1080;
-  const rawAccent = String(episode.accent || 'cyan').trim();
+  const rawVisualEngine = String(args['visual-engine'] || process.env.VISUAL_ENGINE || episode.visual_engine || 'auto')
+    .trim()
+    .toLowerCase();
+  const rawTheme = episode.theme && typeof episode.theme === 'object' ? episode.theme : null;
+  let effectiveEngine = rawVisualEngine;
+  if (!['stickman', 'whiteboard', 'kinetic', 'cards'].includes(effectiveEngine)) {
+    const vs = String(rawTheme?.visual_style || '').toLowerCase();
+    if (vs === 'stickman_minimal' || vs === 'storybook') effectiveEngine = 'stickman';
+    else if (vs === 'whiteboard') effectiveEngine = 'whiteboard';
+    else if (vs === 'kinetic_clean') effectiveEngine = 'kinetic';
+    else effectiveEngine = 'cards';
+  }
+  const useStickmanEngine = effectiveEngine === 'stickman' || effectiveEngine === 'whiteboard' || effectiveEngine === 'kinetic';
+
+  const rawAccent = String(rawTheme?.accent || episode.accent || 'cyan').trim();
   const accent = ACCENTS[rawAccent]
     ? ACCENTS[rawAccent]
     : /^#[0-9a-fA-F]{6}$/.test(rawAccent)
@@ -705,6 +719,78 @@ function main() {
         return { hex: rawAccent, rgb: `${rgb.r}, ${rgb.g}, ${rgb.b}`, secondary: sec };
       })()
     : ACCENTS.cyan;
+
+  const effectiveTheme = (() => {
+    if (rawTheme) {
+      const mode = rawTheme.mode === 'light' ? 'light' : 'dark';
+      const thAccent = /^#[0-9a-fA-F]{3,6}$/.test(String(rawTheme.accent || '')) ? rawTheme.accent : accent.hex;
+      return {
+        name: rawTheme.name || 'custom',
+        mode,
+        bg: rawTheme.bg || (mode === 'light' ? '#FDFDFC' : '#0B0F17'),
+        surface: rawTheme.surface || (mode === 'light' ? '#F2F0E8' : 'rgba(18, 24, 38, 0.92)'),
+        text: rawTheme.text || (mode === 'light' ? '#1D2126' : '#EEF3FB'),
+        muted: rawTheme.muted || (mode === 'light' ? '#5C636E' : '#9AA9C2'),
+        accent: thAccent,
+        accent2: rawTheme.accent2 || accent.secondary,
+        font_style: rawTheme.font_style || (effectiveEngine === 'kinetic' ? 'clean' : useStickmanEngine ? 'hand' : 'bold'),
+        visual_style:
+          rawTheme.visual_style ||
+          (effectiveEngine === 'whiteboard'
+            ? 'whiteboard'
+            : effectiveEngine === 'kinetic'
+            ? 'kinetic_clean'
+            : useStickmanEngine
+            ? 'stickman_minimal'
+            : 'tech_dark'),
+      };
+    }
+    if (effectiveEngine === 'stickman' || effectiveEngine === 'whiteboard') {
+      return {
+        name: 'paper-explainer',
+        mode: 'light',
+        bg: effectiveEngine === 'whiteboard' ? '#FFFFFF' : '#FAF8F3',
+        surface: '#EFECE2',
+        text: '#1D2126',
+        muted: '#5C636E',
+        accent: ACCENTS[rawAccent] ? '#E04832' : accent.hex,
+        accent2: '#2A7B6F',
+        font_style: 'hand',
+        visual_style: effectiveEngine === 'whiteboard' ? 'whiteboard' : 'stickman_minimal',
+      };
+    }
+    if (effectiveEngine === 'kinetic') {
+      return {
+        name: 'clean-editorial',
+        mode: 'light',
+        bg: '#F7F8FA',
+        surface: '#FFFFFF',
+        text: '#111827',
+        muted: '#4B5563',
+        accent: ACCENTS[rawAccent] ? '#2563EB' : accent.hex,
+        accent2: '#0F766E',
+        font_style: 'clean',
+        visual_style: 'kinetic_clean',
+      };
+    }
+    return {
+      name: 'broadcast-dark',
+      mode: 'dark',
+      bg: '#04060b',
+      surface: 'rgba(12, 18, 32, 0.88)',
+      text: '#eef3fb',
+      muted: '#9aa9c2',
+      accent: accent.hex,
+      accent2: accent.secondary,
+      font_style: 'bold',
+      visual_style: 'tech_dark',
+    };
+  })();
+
+  const themeAccentRgb = (() => {
+    const rgb = hexToRgb(effectiveTheme.accent);
+    return `${rgb.r}, ${rgb.g}, ${rgb.b}`;
+  })();
 
   const sourcesById = Object.fromEntries((episode.sources || []).map((s) => [s.id, s]));
   const sourceLabel = (scene.source_ids || [])
@@ -823,8 +909,125 @@ function main() {
   fs.copyFileSync(path.join(coreSrc, 'studio.css'), path.join(outDir, 'studio.css'));
   fs.copyFileSync(path.join(coreSrc, 'stage3d.js'), path.join(outDir, 'stage3d.js'));
   fs.copyFileSync(path.join(coreSrc, 'models3d.js'), path.join(outDir, 'models3d.js'));
+  if (useStickmanEngine) {
+    fs.copyFileSync(path.join(coreSrc, 'stickman.js'), path.join(outDir, 'stickman.js'));
+  }
 
-  const html = `<!doctype html>
+  const stickmanConfig = useStickmanEngine
+    ? {
+        engine: effectiveEngine,
+        theme: effectiveTheme,
+        isVertical,
+        duration,
+        sceneStart: Number(timingEntry?.start || 0),
+        words: Array.isArray(timingEntry?.words) ? timingEntry.words : [],
+        captionChunks: chunks,
+        scene: {
+          id: scene.id,
+          type: scene.type,
+          chapter: scene.chapter,
+          narration: scene.narration,
+          broll_query: scene.broll_query,
+          stickman_pose: scene.stickman_pose,
+          visual_cue: scene.visual_cue,
+          anchor_word: scene.anchor_word,
+          icon: scene.icon,
+          data: scene.data || {},
+        },
+      }
+    : null;
+
+  const isLightMode = effectiveTheme.mode === 'light';
+
+  const html = useStickmanEngine
+    ? `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${esc(episode.id)} — ${esc(scene.id)} (${aspect}, ${esc(effectiveEngine)})</title>
+  <link rel="stylesheet" href="./studio.css" />
+  <style>
+    :root {
+      --bg: ${esc(effectiveTheme.bg)};
+      --surface: ${esc(effectiveTheme.surface)};
+      --text: ${esc(effectiveTheme.text)};
+      --muted: ${esc(effectiveTheme.muted)};
+      --accent: ${esc(effectiveTheme.accent)};
+      --accent-rgb: ${esc(themeAccentRgb)};
+      --accent-2: ${esc(effectiveTheme.accent2)};
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="./stickman.js"></script>
+</head>
+<body>
+  <div id="root" class="${isLightMode ? 'tp-mode-light' : ''}" data-composition-id="${esc(compId)}" data-start="0" data-duration="${duration.toFixed(
+      3
+    )}" data-width="${width}" data-height="${height}">
+    <canvas id="stickmanCanvas" width="${width}" height="${height}"></canvas>
+    ${
+      footageSrc && footageMode === 'punch_cutaway'
+        ? `<div class="tp-cutaway-overlay" id="cutawayOverlay" style="z-index:18;">
+            <video class="tp-footage-video" src="${esc(footageSrc)}" ${footageMuted ? 'muted' : ''} loop autoplay playsinline></video>
+            <div class="tp-footage-head-float">
+              <span>${esc(footageLabel || sourceLabel || 'SOURCE EXCERPT')}</span>
+              <span>CUTAWAY${footageMuted ? ' · MUTED' : ''}</span>
+            </div>
+            ${footageCallout ? `<div class="tp-footage-callout">${esc(footageCallout)}</div>` : ''}
+          </div>`
+        : ''
+    }
+  </div>
+  <script>
+    (function () {
+      const compId = ${JSON.stringify(compId)};
+      const duration = ${duration.toFixed(3)};
+      const stickCfg = ${JSON.stringify(stickmanConfig)};
+      const canvas = document.getElementById('stickmanCanvas');
+      const engine = window.TechPulseStickman.create(canvas, stickCfg);
+
+      function updateDeterministic(t) {
+        const clamped = Math.max(0, Math.min(duration, t));
+        engine.render(clamped);
+        document.querySelectorAll('video').forEach(function (v) {
+          try {
+            if (!v.paused) v.pause();
+            var vd = v.duration;
+            if (vd && Number.isFinite(vd) && vd > 0.1) {
+              var safeEnd = Math.max(0.05, vd - 0.04);
+              var targetT = clamped <= safeEnd ? clamped : (clamped % safeEnd);
+              if (Math.abs((v.currentTime || 0) - targetT) > 0.02) {
+                v.currentTime = targetT;
+              }
+            }
+          } catch (e) {}
+        });
+      }
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({
+        paused: true,
+        onUpdate: function () { updateDeterministic(tl.time()); }
+      });
+      tl.to({}, { duration: duration });
+
+      if (document.getElementById('cutawayOverlay')) {
+        const cutStart = Math.max(0.2, Math.min(duration - 1.2, (duration * ${Math.max(0, Math.min(80, footageCutPct))}) / 100));
+        const desiredLen = ${(footageClipDur > 0 ? footageClipDur : 3.5).toFixed(2)};
+        const cutLen = Math.max(1.2, Math.min(desiredLen, duration - cutStart - 0.3));
+        const cutEnd = cutStart + cutLen;
+        tl.fromTo('#cutawayOverlay', { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1.0, duration: 0.22, ease: 'power3.out' }, cutStart);
+        tl.to('#cutawayOverlay', { opacity: 0, scale: 1.02, duration: 0.22, ease: 'power2.in' }, cutEnd);
+      }
+
+      updateDeterministic(0);
+      window.__timelines[compId] = tl;
+    })();
+  </script>
+</body>
+</html>
+`
+    : `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -832,9 +1035,13 @@ function main() {
   <link rel="stylesheet" href="./studio.css" />
   <style>
     :root {
-      --accent: ${accent.hex};
-      --accent-rgb: ${accent.rgb};
-      --accent-2: ${accent.secondary};
+      --bg: ${esc(effectiveTheme.bg)};
+      --surface: ${esc(effectiveTheme.surface)};
+      --text: ${esc(effectiveTheme.text)};
+      --muted: ${esc(effectiveTheme.muted)};
+      --accent: ${esc(effectiveTheme.accent)};
+      --accent-rgb: ${esc(themeAccentRgb)};
+      --accent-2: ${esc(effectiveTheme.accent2)};
     }
     .tp-caption-bar { font-size: ${isVertical ? '46px' : '38px'}; }
   </style>
@@ -843,7 +1050,7 @@ function main() {
   <script src="./models3d.js"></script>
 </head>
 <body>
-  <div id="root" data-composition-id="${esc(compId)}" data-start="0" data-duration="${duration.toFixed(
+  <div id="root" class="${isLightMode ? 'tp-mode-light' : ''}" data-composition-id="${esc(compId)}" data-start="0" data-duration="${duration.toFixed(
     3
   )}" data-width="${width}" data-height="${height}">
     <canvas id="stage3d" width="${width}" height="${height}"></canvas>

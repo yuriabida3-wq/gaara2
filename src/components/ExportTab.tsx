@@ -9,7 +9,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
-  ACCENT_PALETTES,
+  getAccentPalette,
   type AccentTheme,
   type Episode,
 } from '../types/episode.ts';
@@ -37,7 +37,7 @@ function downloadTextFile(filename: string, content: string, mime: string) {
 }
 
 export const ExportTab: React.FC<ExportTabProps> = ({ episode, accent }) => {
-  const pal = ACCENT_PALETTES[accent];
+  const pal = getAccentPalette(accent);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [auditionSceneId, setAuditionSceneId] = useState<string>(episode.scenes[0]?.id || '');
   const [auditionVoice, setAuditionVoice] = useState<string>('Charon');

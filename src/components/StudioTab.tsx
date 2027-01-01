@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, PlaySquare } from 'lucide-react';
 import {
   ACCENT_PALETTES,
+  getAccentPalette,
   STYLE_BLUEPRINT_LABELS,
   VOICE_MODE_LABELS,
   type AccentTheme,
@@ -10,6 +11,7 @@ import {
   type EpisodeFormat,
   type StyleBlueprint,
   type ValidationReport,
+  type VisualEngine,
   type VoiceMode,
 } from '../types/episode.ts';
 import { formatTimestamp } from '../lib/validate.ts';
@@ -67,13 +69,16 @@ export const StudioTab: React.FC<StudioTabProps> = ({
   const [voiceMode, setVoiceMode] = useState<VoiceMode>(
     episode.voice_mode || 'hybrid_intro_outro'
   );
+  const [visualEngine, setVisualEngine] = useState<VisualEngine>(
+    episode.visual_engine || 'auto'
+  );
   const [signatureTest, setSignatureTest] = useState<string>(
     episode.signature_test || 'The Dollar-Per-Solved-Task Test'
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const pal = ACCENT_PALETTES[accent];
+  const pal = getAccentPalette(accent);
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,6 +96,7 @@ export const StudioTab: React.FC<StudioTabProps> = ({
           topic,
           styleBlueprint,
           voiceMode,
+          visualEngine,
           signatureTest,
         }),
       });
@@ -244,6 +250,24 @@ export const StudioTab: React.FC<StudioTabProps> = ({
                 className="w-full rounded-lg bg-[#050811] border border-white/12 px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-white/35"
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="visual-engine-select" className="block text-xs font-medium text-slate-300 mb-1.5">
+              Visual Engine (Zero-API Animation)
+            </label>
+            <select
+              id="visual-engine-select"
+              value={visualEngine}
+              onChange={(e) => setVisualEngine(e.target.value as VisualEngine)}
+              className="w-full rounded-lg bg-[#050811] border border-white/12 px-3 py-2 text-xs text-white focus:outline-none focus:border-white/35"
+            >
+              <option value="auto">Auto (AI chooses theme + engine)</option>
+              <option value="stickman">Stickman Explainer (clean paper + animated host)</option>
+              <option value="whiteboard">Whiteboard Sketch (clean grid + simple icons)</option>
+              <option value="kinetic">Kinetic Editorial (minimal bold typography)</option>
+              <option value="cards">Broadcast Cards (dark 3D stage)</option>
+            </select>
           </div>
 
           <div>

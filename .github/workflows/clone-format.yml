@@ -1,0 +1,65 @@
+name: Clone YouTube Format (Zero API)
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: 'YouTube URL or direct MP4 link to analyze'
+        required: true
+        type: string
+      format_name:
+        description: 'Short format name (e.g. crisp-explainer, fast-shorts, paper-whiteboard)'
+        required: true
+        type: string
+      max_duration_sec:
+        description: 'Max seconds to analyze from the start (30-300)'
+        required: false
+        default: '180'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  clone_format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install FFmpeg & yt-dlp
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install --upgrade yt-dlp
+
+      - name: Extract format blueprint (pacing, palette, audio cadence)
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        run: |
+          python3 pipeline/00b_clone_format.py \
+            "${{ inputs.video_url }}" \
+            --name "${{ inputs.format_name }}" \
+            --max-duration "${{ inputs.max_duration_sec || '180' }}" \
+            --out formats
+
+      - name: Upload format blueprint artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: format-blueprint-${{ github.run_number }}
+          path: formats/*
+          retention-days: 14
+
+      - name: Commit blueprint to formats/ folder on main
+        run: |
+          git config user.name "techpulse-bot"
+          git config user.email "bot@techpulse.local"
+          git add formats/
+          if git diff --cached --quiet; then
+            echo "No format changes to commit."
+          else
+            git commit -m "format: add ${{ inputs.format_name }} blueprint"
+            git push
+          fi

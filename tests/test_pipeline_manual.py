@@ -200,5 +200,80 @@ class PacingAndConfigTests(unittest.TestCase):
         self.assertNotIn("<breath>", audio.inject_natural_breaths(line))
 
 
+class FormatClonerTests(unittest.TestCase):
+    def test_clones_synthetic_mp4_offline(self):
+        import subprocess
+
+        cloner = load_module("clone_format", "pipeline/00b_clone_format.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            video = root / "sample.mp4"
+            out_dir = root / "formats"
+            # Build 6s MP4 with 3 high-contrast color segments (2s each) so scene cuts are unambiguous
+            cmd = [
+                "ffmpeg",
+                "-y",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=#FAF8F3:s=320x180:d=2:r=10",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=#E04832:s=320x180:d=2:r=10",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=#1E40AF:s=320x180:d=2:r=10",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:duration=2",
+                "-f",
+                "lavfi",
+                "-i",
+                "anullsrc=r=44100:cl=mono:d=1",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=520:duration=3",
+                "-filter_complex",
+                "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v];[3:a][4:a][5:a]concat=n=3:v=0:a=1[a]",
+                "-map",
+                "[v]",
+                "-map",
+                "[a]",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                str(video),
+            ]
+            subprocess.run(cmd, check=True, timeout=30)
+
+            with patch(
+                "sys.argv",
+                ["00b_clone_format.py", str(video), "--name", "Test Format", "--out", str(out_dir)],
+            ):
+                rc = cloner.main()
+            self.assertEqual(rc, 0)
+            json_file = out_dir / "test-format.json"
+            md_file = out_dir / "test-format.prompt.md"
+            self.assertTrue(json_file.exists())
+            self.assertTrue(md_file.exists())
+
+            bp = json.loads(json_file.read_text(encoding="utf-8"))
+            self.assertEqual(bp["id"], "test-format")
+            self.assertGreaterEqual(bp["pacing"]["cut_count"], 2)
+            self.assertIn(bp["visual_engine"], ("stickman", "whiteboard", "kinetic", "cards"))
+            self.assertTrue(bp["theme"]["bg"].startswith("#"))
+            self.assertGreaterEqual(bp["audio"]["silence_count"], 1)
+            self.assertIn("Copy everything below", md_file.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

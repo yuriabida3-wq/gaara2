@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ACCENT_PALETTES,
+  getAccentPalette,
   type AccentTheme,
   type EpisodeScene,
 } from '../types/episode.ts';
@@ -71,7 +71,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
   isVertical,
   compact3d = false,
 }) => {
-  const pal = ACCENT_PALETTES[accent];
+  const pal = getAccentPalette(accent);
   const d = scene.data;
   const p = clamp01(localTime / Math.max(duration, 0.2));
   const enterFast = easeOutExpo(clamp01(localTime / 0.44));

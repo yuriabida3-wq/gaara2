@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   ACCENT_PALETTES,
+  getAccentPalette,
   SCENE_TYPE_LABELS,
   type AccentTheme,
   type AspectRatio,
@@ -189,7 +190,7 @@ export const CinemaStage: React.FC<CinemaStageProps> = ({
     stageRef.current.render(
       localTime,
       activeSlot?.duration || 5,
-      ACCENT_PALETTES[accent].hex,
+      getAccentPalette(accent).hex,
       impact,
       resolvedBackdrop
     );
@@ -199,7 +200,7 @@ export const CinemaStage: React.FC<CinemaStageProps> = ({
         activeModel3d,
         localTime,
         activeSlot.duration,
-        ACCENT_PALETTES[accent].hex
+        getAccentPalette(accent).hex
       );
     }
   }, [localTime, activeSlot, activeModel3d, accent, resolvedBackdrop, virtualW, virtualH, modelCanvasW, modelCanvasH]);
@@ -250,7 +251,7 @@ export const CinemaStage: React.FC<CinemaStageProps> = ({
   // Slightly tighter dolly push-in clipped inside the dedicated grid stage cell
   const cameraScale = 1 + (localTime / Math.max(activeSlot?.duration || 1, 0.2)) * 0.032;
   const shakeX = localTime < 0.18 ? Math.sin(localTime * 80) * (1 - localTime / 0.18) * 6 : 0;
-  const pal = ACCENT_PALETTES[accent];
+  const pal = getAccentPalette(accent);
   const heroUrl = sanitizeUrl(activeSlot?.scene.hero_media?.url);
   const fc = activeSlot?.scene.footage_clip;
   const fcRaw = fc?.source_file?.trim() || '';

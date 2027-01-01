@@ -44,7 +44,8 @@ HARD RULES:
    - For "ai_grid_farzad": cold open + open loop → strip PR hype → repeating Setup→Tension→Payoff proof → decisive "My Honest Take".
    - Always populate signature_test (recurring trademark rubric, e.g. "The Dollar-Per-Solved-Task Test"), creator_pov (defensible human thesis, never bland "time will tell"), voice_mode, and community_prompt (pinned comment debate question).
    - Include at least one primary-receipt scene (evidence_pan, headline_zoom, or tweet_card) grounded in sources[].
-10. Include packaging with 3 punchy title_options, thumbnail_text (<=4 words), source-credited description, tags, and honest ai_disclosure_note aligned with YouTube Altered/Synthetic Content disclosure.`;
+10. Include packaging with 3 punchy title_options, thumbnail_text (<=4 words), source-credited description, tags, and honest ai_disclosure_note aligned with YouTube Altered/Synthetic Content disclosure.
+11. DYNAMIC THEME & SIMPLE ANIMATED EXPLAINERS: Pick a custom "theme" palette matching the topic mood (DO NOT default to dark neon for every video! Use light paper/cream for explainers, education, science, cooking, health, or finance; parchment for history; dark slate only for cinematic/space/cyber topics). Choose "visual_engine" ("stickman" | "whiteboard" | "kinetic" | "cards"). Keep data.headline punchy (2-5 words max), and set visual_cue (1-4 spoken words), anchor_word (word triggering the reveal), stickman_pose, and icon on each scene so our animation engine explains visually with minimal text.`;
 
 const EPISODE_RESPONSE_SCHEMA = {
   type: 'object',
@@ -54,7 +55,27 @@ const EPISODE_RESPONSE_SCHEMA = {
     slug: { type: 'string' },
     topic: { type: 'string' },
     format: { type: 'string', enum: ['short', 'long'] },
-    accent: { type: 'string', enum: ['cyan', 'red', 'amber', 'violet'] },
+    accent: { type: 'string' },
+    visual_engine: { type: 'string', enum: ['auto', 'stickman', 'whiteboard', 'kinetic', 'cards'] },
+    theme: {
+      type: 'object',
+      properties: {
+        name: { type: 'string' },
+        mode: { type: 'string', enum: ['light', 'dark'] },
+        bg: { type: 'string' },
+        surface: { type: 'string' },
+        text: { type: 'string' },
+        muted: { type: 'string' },
+        accent: { type: 'string' },
+        accent2: { type: 'string' },
+        font_style: { type: 'string', enum: ['clean', 'hand', 'editorial', 'bold', 'mono'] },
+        visual_style: {
+          type: 'string',
+          enum: ['stickman_minimal', 'whiteboard', 'storybook', 'kinetic_clean', 'retro_crt', 'tech_dark'],
+        },
+      },
+      required: ['mode', 'bg', 'surface', 'text', 'accent'],
+    },
     backdrop_theme: { type: 'string', enum: ['auto', 'studio', 'space', 'ai', 'finance', 'nature'] },
     style_blueprint: {
       type: 'string',
@@ -125,6 +146,35 @@ const EPISODE_RESPONSE_SCHEMA = {
           backdrop_theme: { type: 'string', enum: ['auto', 'studio', 'space', 'ai', 'finance', 'nature'] },
           broll_query: { type: 'string' },
           media_kind: { type: 'string', enum: ['auto', 'photo', 'video'] },
+          stickman_pose: {
+            type: 'string',
+            enum: ['neutral', 'thinking', 'pointing', 'running', 'celebrating', 'shocked', 'shrug'],
+          },
+          visual_cue: { type: 'string' },
+          anchor_word: { type: 'string' },
+          icon: {
+            type: 'string',
+            enum: [
+              'auto',
+              'none',
+              'lightbulb',
+              'coin',
+              'chart_up',
+              'chart_down',
+              'clock',
+              'robot',
+              'rocket',
+              'check',
+              'cross',
+              'warning',
+              'factory',
+              'soccer',
+              'bolt',
+              'brain',
+              'target',
+              'scale',
+            ],
+          },
           source_ids: { type: 'array', items: { type: 'string' } },
           narration: { type: 'string' },
           data: {
@@ -935,9 +985,14 @@ async function createApp() {
     const voiceModeOverride = ['human_only', 'hybrid_intro_outro', 'synthetic_disclosed'].includes(rawVoiceMode)
       ? rawVoiceMode
       : '';
+    const rawVisualEngine = typeof req.body?.visualEngine === 'string' ? req.body.visualEngine.trim() : '';
+    const visualEngineOverride = ['stickman', 'whiteboard', 'kinetic', 'cards'].includes(rawVisualEngine)
+      ? rawVisualEngine
+      : '';
     const accent = accentOverride || 'auto';
     const styleBlueprint = styleBlueprintOverride || 'auto';
     const voiceMode = voiceModeOverride || 'auto';
+    const visualEngine = visualEngineOverride || 'auto';
     const signatureTest = typeof req.body?.signatureTest === 'string' ? req.body.signatureTest.trim().slice(0, 120) : '';
 
     if (notes.length < 30) {
@@ -966,6 +1021,7 @@ Target format: ${format}
 Target length: ${sceneTarget}
 Accent theme: ${accent}
 Style blueprint: ${styleBlueprint}
+Visual engine: ${visualEngine}
 Voice mode: ${voiceMode}
 ${signatureTest ? `Recurring signature segment/test: ${signatureTest}` : ''}
 ${topicHint ? `Topic focus: ${topicHint}` : ''}
@@ -988,6 +1044,7 @@ Target format: ${format}
 Target length: ${sceneTarget}
 Accent theme: ${accent}
 Style blueprint: ${styleBlueprint}
+Visual engine: ${visualEngine}
 Voice mode: ${voiceMode}
 ${signatureTest ? `Recurring signature segment/test: ${signatureTest}` : ''}
 ${topicHint ? `Topic focus: ${topicHint}` : ''}
@@ -1012,6 +1069,7 @@ ${notes}`,
       else if (!episode.accent) episode.accent = 'cyan';
       if (styleBlueprintOverride) episode.style_blueprint = styleBlueprintOverride;
       if (voiceModeOverride) episode.voice_mode = voiceModeOverride;
+      if (visualEngineOverride) episode.visual_engine = visualEngineOverride;
       if (signatureTest && !episode.signature_test) episode.signature_test = signatureTest;
       episode.is_demo = false;
       return res.json({ episode });

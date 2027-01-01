@@ -35,7 +35,66 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.14), #04060b 65%);
+  background: var(--bg);
+}
+
+#root:not(.tp-mode-light) {
+  background: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.14), var(--bg) 65%);
+}
+
+#stickmanCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 6;
+}
+
+#root.tp-mode-light .tp-vignette {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    transparent 62%,
+    rgba(30, 34, 40, 0.08) 100%
+  );
+}
+
+#root.tp-mode-light .tp-grain {
+  opacity: 0.08;
+}
+
+#root.tp-mode-light .tp-source-bar {
+  color: var(--muted);
+  text-shadow: none;
+}
+
+#root.tp-mode-light .tp-caption-bar {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(30, 34, 40, 0.14);
+  box-shadow: 0 10px 28px rgba(30, 34, 40, 0.12);
+}
+
+#root.tp-mode-light .tp-word {
+  color: rgba(30, 34, 40, 0.62);
+}
+
+#root.tp-mode-light .tp-word.is-active {
+  color: var(--text);
+  text-shadow: none;
+}
+
+#root.tp-mode-light .tp-word.is-past {
+  color: var(--text);
+}
+
+#root.tp-mode-light .tp-bevel-card {
+  background: var(--surface);
+  border: 1px solid rgba(30, 34, 40, 0.12);
+  box-shadow: 0 12px 32px rgba(30, 34, 40, 0.1);
+}
+
+#root.tp-mode-light .tp-display {
+  color: var(--text);
 }
 
 #stage3d {

@@ -84,6 +84,22 @@ if (episode.voice_mode && !ALLOWED_VOICE_MODES.has(episode.voice_mode)) {
     `Invalid voice_mode "${episode.voice_mode}" (expected "human_only" | "hybrid_intro_outro" | "synthetic_disclosed")`
   );
 }
+if (episode.visual_engine && !['auto', 'cards', 'stickman', 'whiteboard', 'kinetic'].includes(episode.visual_engine)) {
+  errors.push(
+    `Invalid visual_engine "${episode.visual_engine}" (expected "auto" | "cards" | "stickman" | "whiteboard" | "kinetic")`
+  );
+}
+if (episode.theme && typeof episode.theme === 'object') {
+  for (const hexKey of ['bg', 'surface', 'text', 'muted', 'accent', 'accent2']) {
+    const val = episode.theme[hexKey];
+    if (val && !/^#[0-9a-fA-F]{6}$/.test(String(val))) {
+      warnings.push(`theme.${hexKey} ("${val}") should be a #RRGGBB hex color.`);
+    }
+  }
+  if (episode.theme.mode && !['light', 'dark'].includes(episode.theme.mode)) {
+    warnings.push(`theme.mode ("${episode.theme.mode}") should be "light" or "dark".`);
+  }
+}
 
 const sourceIds = new Set();
 if (!Array.isArray(episode.sources) || episode.sources.length === 0) {

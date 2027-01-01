@@ -72,6 +72,16 @@ on:
         required: false
         default: '+4%'
         type: string
+      visual_engine:
+        description: 'Visual style engine (auto follows episode.json theme; stickman/whiteboard/kinetic use zero-API animations)'
+        type: choice
+        options:
+          - auto
+          - stickman
+          - whiteboard
+          - kinetic
+          - cards
+        default: 'auto'
 
 permissions:
   contents: write
@@ -345,6 +355,7 @@ jobs:
             "episodes/${{ inputs.episode_id }}/episode.json" \
             --scene "${{ matrix.scene.id }}" \
             --aspect "${{ matrix.aspect }}" \
+            --visual-engine "${{ inputs.visual_engine || 'auto' }}" \
             --timings "out/audio/timings.json" \
             --assets "$ASSETS_DIR" \
             --footage "$FOOTAGE_DIR" \
