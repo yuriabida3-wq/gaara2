@@ -22,10 +22,11 @@ One `episode.json` produces **both** a full `16:9` video (`1920×1080`) **and** 
 
 *Tip: Check the `Active renderer: STICKMAN (stickman.js bundled)` vs `CARDS` line in the Actions log to verify which visual engine ran.*
 
-### 2. Add a New Story or Video Using Any Free AI
+### 2. Add a New Story or Video Using Any Free AI (4 Quick Steps)
 1. Copy the prompt from **`prompts/SCRIPT_TO_JSON.md`** (or **`docs/AI_HANDOVER.md`**) into ChatGPT, Claude, Gemini, or DeepSeek and give it your topic.
-2. Upload the returned JSON to `episodes/<your-slug>/episode.json` via GitHub's mobile web UI (**Add file → Upload files**).
-3. Run **Render TechPulse Episode** with `episode_id: <your-slug>`.
+2. On GitHub, tap **`episodes` → Add file → Create new file**, name it **`<your-slug>/episode.json`**, paste the JSON, and tap **Commit changes**.
+3. Open **Actions → Render TechPulse Episode → Run workflow**, type **`<your-slug>`** in `episode_id`, and optionally pick any voice from the **`tts_voice` dropdown** (no need to edit JSON to change voices!).
+4. When it finishes, open **Releases** to download your `16:9` MP4 and `9:16` Shorts.
 
 ### 3. Clone Any YouTube Channel's Format (Zero API)
 - Run **Actions → Clone YouTube Format (Zero API)** with any YouTube URL or direct MP4 link.

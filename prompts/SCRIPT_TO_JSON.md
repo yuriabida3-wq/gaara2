@@ -1,7 +1,17 @@
 # SCRIPT_TO_JSON — Universal Script-In, Video-Out Prompt (Any Free AI)
 
 Copy everything below and paste it into **any AI** (ChatGPT, Claude, Gemini, DeepSeek, Groq) followed by your topic, story, or notes.
-Save the JSON output to `episodes/<slug>/episode.json` and run **Render TechPulse Episode** on GitHub Actions.
+
+### What To Do Next Once You Have the JSON (On Your Phone)
+1. Copy the JSON code block the AI gives you.
+2. On GitHub, open your repo → tap **`episodes`** → **Add file → Create new file**.
+3. Type the path **`<your-slug>/episode.json`** (for example: `black-holes-story/episode.json`), paste the JSON, and tap **Commit changes**.
+4. Tap **Actions → Render TechPulse Episode → Run workflow**:
+   - `episode_id`: type `<your-slug>`
+   - `tts_engine`: `kokoro` *(most natural free voice)*
+   - `tts_voice`: pick any voice in 1 tap (or leave `auto` to use the voice inside the JSON)
+   - `visual_engine`: `auto` *(follows the theme inside the JSON)*
+5. When the run turns green, open **Releases** and download your `16:9` MP4 and `9:16` Shorts!
 
 ---
 
@@ -18,16 +28,18 @@ Your ONLY job is to output a single valid JSON object matching `schemas/episode.
    - Keep `data.headline` to **2–5 words max**.
    - Keep `visual_cue` to **1–3 punchy words** that pop when the narrator says `anchor_word` (must appear in `narration`).
    - Always pick a concrete `icon` and expressive `stickman_pose` (or a built-in `diagram` when telling the airplane/paperclip stories).
-3. **Human, Expressive Narration (`v7-crisp-prosody`)**
-   - Write for the ear: contractions ("it's", "don't", "here's"), short punchy beats mixed with natural rhythm.
+3. **Human, Expressive Narration (`v8-clean-tail-voice`)**
+   - Write for the ear, NOT like an essay: contractions ("it's", "don't", "here's"), varied sentence lengths (mix a 3-word punch with a 12-word flow).
+   - Use **real punctuation for natural human pauses**: commas for quick breaths, periods for clean beats, `?` for rising curiosity (the engine automatically holds `0.34s` after questions and `0.24s` after sentences so endings NEVER cut off).
    - Spell out spoken numbers naturally in `narration` ("one cent", "ten thousand dollars"); keep compact symbols on screen (`1¢`, `$10K`).
-   - Match `duration_sec` to natural speaking length (~2.6 words/sec). The audio pipeline trims dead silence and adds crisp micro-gaps (`0.14s` normal, `0.24s` question, `0.10s` bumper).
+   - Never write stage directions like `[laughs]` or `<pause>` inside `narration` — put emotion in `voice_style` instead!
+   - Match `duration_sec` to natural speaking length (~2.5 words/sec). The audio engine automatically syncs every visual cut to the exact end of the spoken sentence plus breath room.
    - Never use AI cliché words ("delve", "testament", "game-changer", "landscape", "revolutionize", "seamless").
    - Set `voice_style` using trigger keywords that drive **Kokoro-82M** & **Edge-TTS** pace/pitch per scene:
-     - **Excited (`1.12x` / Edge `+4% +2Hz`)**: `excited`, `urgent`, `energetic`, `amazing`, `celebrating`, `breakthrough`, `eureka`, `wow`, `punchy`, `fast`, `curious`, `upbeat`, `playful`, `momentum`
-     - **Tense (`1.00x` / Edge `-6% -1Hz`)**: `deadly`, `fatal`, `tragic`, `crash`, `disaster`, `explode`, `burst`, `whisper`, `tense`, `suspense`, `scary`, `brutal`, `warning`, `catch`, `silent`, `slow`
-     - **Warm (`1.04x` / Edge `-2% -1Hz`)**: `warm`, `calm`, `gentle`, `soft`, `thoughtful`, `reflective`, `verdict`, `closing`, `final`, `friendly`, `smile`, `relief`, `relaxed`
-     - **Natural (`1.07x` / Edge base `+0Hz`)**: anything else
+     - **Excited (Kokoro `1.09` / Edge `+4% +2Hz`)**: `excited`, `urgent`, `energetic`, `amazing`, `celebrating`, `breakthrough`, `eureka`, `wow`, `punchy`, `fast`, `curious`, `upbeat`, `playful`, `momentum`
+     - **Tense (Kokoro `0.97` / Edge `-5% -1Hz`)**: `deadly`, `fatal`, `tragic`, `crash`, `disaster`, `explode`, `burst`, `whisper`, `tense`, `suspense`, `scary`, `brutal`, `warning`, `catch`, `silent`, `slow`
+     - **Warm (Kokoro `1.00` / Edge `-2% -1Hz`)**: `warm`, `calm`, `gentle`, `soft`, `thoughtful`, `reflective`, `verdict`, `closing`, `final`, `friendly`, `smile`, `relief`, `relaxed`
+     - **Natural (Kokoro `1.03` / Edge base `+0Hz`)**: anything else
      - Vary the emotional arc across the episode (e.g., `excited` hook → `tense` catch/conflict → `excited` escalation → `warm` payoff).
 4. **Pattern Interrupt Every 4–8s** — Never repeat the same `type` back-to-back. Include at least one honest `data.caveat` ("The Catch").
 5. **Honest Sourcing** — Put real, verifiable sources in `sources[]` (`s1`, `s2`, ...). Every non-bumper scene cites `source_ids`. Never invent numbers or URLs.
@@ -48,15 +60,19 @@ Your ONLY job is to output a single valid JSON object matching `schemas/episode.
 
 ---
 
-## Kokoro-82M `tts_voice` Options (Free & Offline)
+## `tts_voice` Options (Pick Any Voice — Also Available as a 1-Tap Dropdown on GitHub Actions!)
 
+**Kokoro-82M (Free & Offline — Most Natural Human Cadence)**
 - `af_heart` — Warm, expressive female storyteller (great for explainers & science)
 - `af_bella` — Bright, lively female narrator
+- `af_sarah` — Clear, calm female narrator
 - `am_michael` — Crisp, engaging male storyteller (default for Chalkboard Slate stories)
 - `am_puck` — Playful, upbeat male narrator
 - `am_fenrir` — Deeper, punchy male narrator for dramatic tech stories
+- `bm_george` — Warm British male narrator
+- `bf_emma` — Crisp British female narrator
 
-*(Fallback Edge-TTS automatically matches gender: female `AvaMultilingualNeural`/`AriaNeural`, male `AndrewMultilingualNeural`/`AndrewNeural`.)*
+*(Fallback Edge-TTS automatically matches gender and accent—or pick any `en-US-*Neural` / `en-GB-*Neural` voice directly in the Actions dropdown. If using Gemini TTS, pick `Charon`, `Fenrir`, `Puck`, `Kore`, or `Aoede`.)*
 
 ---
 

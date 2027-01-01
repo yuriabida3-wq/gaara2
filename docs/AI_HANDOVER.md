@@ -133,14 +133,13 @@ tests/
 - `#stickmanCanvas` carries `class="clip" data-start="0" data-duration="..." data-track-index="1"`.
 
 ### C. Voice & Prosody Contract (`pipeline/02_audio.py`)
-- Revision tag: **`AUDIO_PIPELINE_REV = "v7-crisp-prosody"`** (included in SHA-256 TTS cache key).
-- Kokoro-82M speeds: `tense=1.00`, `warm=1.04`, `natural=1.07`, `excited=1.12`.
-- Edge-TTS base rate: **`+6%`** (`tense=-6% / -1Hz`, `warm=-2% / -1Hz`, `natural=+0% / +0Hz`, `excited=+4% / +2Hz`, clamped `-10%..+18%`).
-- `infer_prosody` checks explicit `voice_style` words first (`has_tense_style`, `has_warm_style`, `has_excited_style`) before falling back to `stickman_pose` so a `shocked` hook never slows down to `tense`.
-- Mid-sentence dead-gap tightening in `trim_chunk_silence`: `stop_periods=-1:stop_duration=0.52:stop_silence=0.18:stop_threshold=-45dB`.
-- Vocal EQ: `highpass=75`, `180Hz +1.8dB`, `3200Hz +1.6dB`, `6800Hz -1.5dB`, `acompressor -18dB / 2.4:1`, normalized once to `loudnorm=I=-14:TP=-1.5:LRA=11`.
-- Tight scene tail gaps: `0.14s` normal, `0.24s` question, `0.18s` hook_slam, `0.10s` chapter_bumper.
-- Gender-matched Edge-TTS fallback: `af_`/`bf_` → `AvaMultilingualNeural` / `AriaNeural`; `am_`/`bm_` → `AndrewMultilingualNeural` / `AndrewNeural`.
+- Revision tag: **`AUDIO_PIPELINE_REV = "v8-clean-tail-voice"`** (included in SHA-256 TTS cache key).
+- One unified voice picker (`--tts-voice` / `TTS_VOICE` / `episode.tts_voice`) maps seamlessly across Kokoro-82M, Edge-TTS (`en-*Neural`), and Gemini (`Charon`/`Fenrir`/`Puck`/`Kore`/`Aoede`).
+- Kokoro-82M speeds: `tense=0.97`, `warm=1.00`, `natural=1.03`, `excited=1.09`.
+- Edge-TTS base rate: **`+4%`** (`tense=-5% / -1Hz`, `warm=-2% / -1Hz`, `natural=+0% / +0Hz`, `excited=+4% / +2Hz`, clamped `-10%..+16%`).
+- Gentle silence trimming (`-54dB` start, `-54dB / 0.80s / 0.30s` mid-pause, `-58dB / 0.14s` trailing reverse + `0.08s` tail pad) plus `master_chunk` fade only on the final `0.03s` of the padded silence tail so soft consonants never clip.
+- Scene tail gaps: `0.24s` normal, `0.34s` question, `0.22s` hook_slam, `0.16s` chapter_bumper.
+- `pipeline/05_stitch_mix.mjs` aligns every rendered chunk to `timings.json` duration (clone-pads short chunks, trims only silent trailing video frames on long chunks), pads `xfade` clips by `fadeDur` so scene cuts never drift early, uses `amix=duration=first`, and **never uses `-shortest`** (extends final video frame if audio is longer).
 
 ### D. Stickman Visual Library (`templates/_core/stickman.js`)
 - **13 built-in `drawStoryDiagram` IDs**:
@@ -164,8 +163,9 @@ tests/
 - `episode_id`: folder inside `episodes/` (default: `paperclip-to-house-story`)
 - `mode`: `preview` (fast 24fps draft) or `render` (full 1080p MP4) — default: `render`
 - `aspect`: `16:9`, `9:16`, or `both` — default: `both`
-- `tts_engine`: `kokoro` (default, most natural free offline voice), `auto`, `edge`, or `gemini`
-- `edge_tts_rate`: default `+6%`
+- `tts_engine`: `kokoro` (default, most natural free offline voice), `auto` (also installs & runs Kokoro when no Gemini key is set), `edge`, or `gemini`
+- `tts_voice`: 1-tap voice dropdown (`auto` follows `episode.json`; or pick `am_michael`, `af_heart`, `af_bella`, `af_sarah`, `am_puck`, `am_fenrir`, `bm_george`, `bf_emma`, Edge neural voices, or Gemini voices)
+- `edge_tts_rate`: default `+4%`
 - `visual_engine`: `auto` (default, honors `episode.json`), `stickman`, `whiteboard`, `kinetic`, `cards`
 - `media_mode`: `auto`, `video`, `photo` (skipped for stickman/whiteboard/kinetic)
 - `footage_mode`: `auto`, `manual_only`, `off`

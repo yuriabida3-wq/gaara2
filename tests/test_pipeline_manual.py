@@ -275,5 +275,65 @@ class FormatClonerTests(unittest.TestCase):
             self.assertIn("Copy everything below", md_file.read_text(encoding="utf-8"))
 
 
+class AudioTailAndVoiceTests(unittest.TestCase):
+    def test_trim_chunk_silence_keeps_soft_consonant_ending(self):
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "src.wav"
+            trimmed = root / "trimmed.wav"
+            # 0.05s lead silence + 0.80s speech (0.4 amp) + 0.40s soft consonant tail (-48dB = 0.004) + 0.40s silence
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    r"aevalsrc=0.4*sin(2*PI*220*t)*between(t\,0.05\,0.85)+0.004*sin(2*PI*3000*t)*between(t\,0.85\,1.25):s=48000:d=1.65",
+                    "-ar",
+                    "48000",
+                    "-ac",
+                    "2",
+                    str(src),
+                ],
+                check=True,
+                timeout=20,
+            )
+            self.assertTrue(audio.trim_chunk_silence(src, trimmed))
+            dur = audio.ffprobe_duration(trimmed)
+            # Active speech + soft consonant tail is 1.20s; must NOT clip back to ~0.80s!
+            self.assertGreaterEqual(dur, 1.18)
+
+    def test_resolve_voices_maps_kokoro_edge_and_gemini(self):
+        k = audio.resolve_voices("am_puck")
+        self.assertEqual(k["kokoro"], "am_puck")
+        self.assertEqual(k["edge"], "en-US-GuyNeural")
+
+        uk = audio.resolve_voices("bf_emma")
+        self.assertEqual(uk["kokoro"], "bf_emma")
+        self.assertEqual(uk["edge"], "en-GB-SoniaNeural")
+
+        e = audio.resolve_voices("en-GB-RyanNeural")
+        self.assertEqual(e["edge"], "en-GB-RyanNeural")
+        self.assertEqual(e["kokoro"], "bm_george")
+
+        g = audio.resolve_voices("Kore")
+        self.assertEqual(g["gemini"], "Kore")
+        self.assertEqual(g["kokoro"], "af_heart")
+
+    def test_prosody_emotion_arc_natural_speeds(self):
+        hook = audio.infer_prosody(voice_style="curious, upbeat hook", scene_type="hook_slam")
+        tense = audio.infer_prosody(voice_style="tense warning", scene_type="headline_zoom")
+        warm = audio.infer_prosody(voice_style="warm closing verdict", scene_type="timeline_node")
+        self.assertGreater(hook["kokoro_speed"], warm["kokoro_speed"])
+        self.assertGreater(warm["kokoro_speed"], tense["kokoro_speed"])
+        self.assertLessEqual(hook["kokoro_speed"], 1.12)
+        self.assertGreaterEqual(tense["kokoro_speed"], 0.95)
+
+
 if __name__ == "__main__":
     unittest.main()

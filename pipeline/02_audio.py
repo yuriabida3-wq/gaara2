@@ -27,21 +27,89 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-AUDIO_PIPELINE_REV = "v7-crisp-prosody"
+AUDIO_PIPELINE_REV = "v8-clean-tail-voice"
 GEMINI_SCENE_TIMEOUT = 60
-DEFAULT_EDGE_RATE = os.environ.get("EDGE_TTS_RATE", "+6%").strip() or "+6%"
-DEFAULT_KOKORO_SPEED = float(os.environ.get("KOKORO_SPEED", "1.07"))
+DEFAULT_EDGE_RATE = os.environ.get("EDGE_TTS_RATE", "+4%").strip() or "+4%"
+DEFAULT_KOKORO_SPEED = float(os.environ.get("KOKORO_SPEED", "1.03"))
 DEFAULT_KOKORO_VOICE = os.environ.get("KOKORO_VOICE", "af_heart").strip() or "af_heart"
-DEFAULT_TAIL_GAP = float(os.environ.get("SCENE_TAIL_GAP", "0.14"))
-DEFAULT_QUESTION_GAP = float(os.environ.get("QUESTION_TAIL_GAP", "0.24"))
-DEFAULT_BUMPER_GAP = float(os.environ.get("BUMPER_TAIL_GAP", "0.10"))
+DEFAULT_TAIL_GAP = float(os.environ.get("SCENE_TAIL_GAP", "0.24"))
+DEFAULT_QUESTION_GAP = float(os.environ.get("QUESTION_TAIL_GAP", "0.34"))
+DEFAULT_BUMPER_GAP = float(os.environ.get("BUMPER_TAIL_GAP", "0.16"))
 GEMINI_TIMEOUT_RESERVE = 0.5
+
+KOKORO_TO_EDGE = {
+    "af_heart": "en-US-AvaMultilingualNeural",
+    "af_bella": "en-US-AriaNeural",
+    "af_nicole": "en-US-AvaMultilingualNeural",
+    "af_sarah": "en-US-AriaNeural",
+    "bf_emma": "en-GB-SoniaNeural",
+    "bf_isabella": "en-GB-SoniaNeural",
+    "am_michael": "en-US-AndrewMultilingualNeural",
+    "am_puck": "en-US-GuyNeural",
+    "am_fenrir": "en-US-AndrewMultilingualNeural",
+    "am_adam": "en-US-GuyNeural",
+    "bm_george": "en-GB-RyanNeural",
+    "bm_lewis": "en-GB-RyanNeural",
+}
+
+GEMINI_VOICES = {"Charon", "Fenrir", "Puck", "Kore", "Aoede", "Leda", "Zephyr", "Orus"}
 
 HUMAN_BASE_STYLE = (
     "Natural human creator speaking calmly and thoughtfully close to a studio microphone — "
     "warm chest resonance, subtle conversational pauses, relaxed emphasis on key numbers, "
     "zero radio-announcer stiffness or robotic cadence"
 )
+
+
+def resolve_voices(requested_voice: str, fallback_gemini: str = "Charon") -> dict[str, str]:
+    """Map one simple voice name (Kokoro, Edge-TTS, or Gemini) cleanly across all engines."""
+    v = (requested_voice or "").strip()
+    if not v or v.lower() == "auto":
+        v = DEFAULT_KOKORO_VOICE
+
+    if v in KOKORO_TO_EDGE:
+        return {
+            "kokoro": v,
+            "edge": KOKORO_TO_EDGE[v],
+            "gemini": fallback_gemini,
+        }
+
+    # Explicit Edge-TTS neural voice name (e.g. en-US-GuyNeural, en-GB-SoniaNeural)
+    if re.match(r"^[a-z]{2}-[A-Z]{2}-.+Neural$", v):
+        is_uk = v.startswith("en-GB-")
+        is_female = any(k in v for k in ("Ava", "Aria", "Sonia", "Libby", "Emma", "Jenny", "Michelle"))
+        if is_uk:
+            kokoro = "bf_emma" if is_female else "bm_george"
+        else:
+            kokoro = "af_heart" if is_female else "am_michael"
+        return {
+            "kokoro": kokoro,
+            "edge": v,
+            "gemini": fallback_gemini,
+        }
+
+    # Explicit Gemini voice name (e.g. Charon, Fenrir, Puck, Kore, Aoede)
+    if v in GEMINI_VOICES:
+        is_female = v in {"Kore", "Aoede", "Leda", "Zephyr"}
+        return {
+            "kokoro": "af_heart" if is_female else "am_michael",
+            "edge": "en-US-AvaMultilingualNeural" if is_female else "en-US-AndrewMultilingualNeural",
+            "gemini": v,
+        }
+
+    # Unknown Kokoro-style voice (af_*, bf_*, am_*, bm_*)
+    if v.startswith(("af_", "bf_")):
+        edge = "en-GB-SoniaNeural" if v.startswith("bf_") else "en-US-AvaMultilingualNeural"
+        return {"kokoro": v, "edge": edge, "gemini": fallback_gemini}
+    if v.startswith(("am_", "bm_")):
+        edge = "en-GB-RyanNeural" if v.startswith("bm_") else "en-US-AndrewMultilingualNeural"
+        return {"kokoro": v, "edge": edge, "gemini": fallback_gemini}
+
+    return {
+        "kokoro": DEFAULT_KOKORO_VOICE,
+        "edge": KOKORO_TO_EDGE.get(DEFAULT_KOKORO_VOICE, "en-US-AndrewMultilingualNeural"),
+        "gemini": fallback_gemini,
+    }
 
 
 def run(cmd):
@@ -105,7 +173,7 @@ def infer_prosody(
     """Derive natural human storytelling pace and pitch per scene from emotion cues."""
     style_lc = f"{voice_style}".lower()
     cue = f"{voice_style} {stickman_pose} {scene_type}".lower()
-    base_pct = _parse_rate_pct(base_edge_rate, 6)
+    base_pct = _parse_rate_pct(base_edge_rate, 4)
 
     has_excited_style = bool(re.search(r"\b(?:excit|urgent|energ|amaz|celebrat|breakthrough|eureka|wow|punchy|fast|curious|upbeat|playful|momentum)\w*", style_lc))
     has_tense_style = bool(re.search(r"\b(?:deadly|fatal|tragic|crash|disast|explode|burst|whisper|tense|suspense|scary|brutal|warning|catch|silent|slow)\w*", style_lc))
@@ -113,36 +181,36 @@ def infer_prosody(
 
     if has_tense_style and not has_excited_style:
         mood = "tense"
-        edge_pct = base_pct - 6
+        edge_pct = base_pct - 5
         edge_pitch = "-1Hz"
-        kokoro_speed = 1.00
+        kokoro_speed = 0.97
     elif has_warm_style and not re.search(r"\b(?:excit|urgent|energ|punchy|upbeat|playful|breakthrough|celebrat|momentum)\w*", style_lc):
         mood = "warm"
         edge_pct = base_pct - 2
         edge_pitch = "-1Hz"
-        kokoro_speed = 1.04
+        kokoro_speed = 1.00
     elif has_excited_style or (scene_type == "hook_slam" and not has_tense_style and not has_warm_style):
         mood = "excited"
         edge_pct = base_pct + 4
         edge_pitch = "+2Hz"
-        kokoro_speed = 1.12
+        kokoro_speed = 1.09
     elif re.search(r"\b(?:deadly|fatal|tragic|crash|disast|whisper|tense|scary|brutal)\w*", cue):
         mood = "tense"
-        edge_pct = base_pct - 6
+        edge_pct = base_pct - 5
         edge_pitch = "-1Hz"
-        kokoro_speed = 1.00
+        kokoro_speed = 0.97
     else:
         mood = "natural"
         edge_pct = base_pct
         edge_pitch = "+0Hz"
         kokoro_speed = DEFAULT_KOKORO_SPEED
 
-    edge_pct = max(-10, min(18, edge_pct))
+    edge_pct = max(-10, min(16, edge_pct))
     return {
         "mood": mood,
         "edge_rate": f"{edge_pct:+d}%",
         "edge_pitch": edge_pitch,
-        "kokoro_speed": round(max(0.95, min(1.18, kokoro_speed)), 2),
+        "kokoro_speed": round(max(0.92, min(1.16, kokoro_speed)), 2),
     }
 
 
@@ -487,14 +555,19 @@ def synth_edge_tts(
             tmp_mp3.write_bytes(bytes(audio_buf))
             return local_words
 
-        fallback_voice = "en-US-AriaNeural" if "Ava" in voice else "en-US-AndrewNeural"
+        if voice.startswith("en-GB-"):
+            fallback_voice = "en-GB-SoniaNeural" if "Sonia" in voice else "en-GB-RyanNeural"
+        elif any(k in voice for k in ("Ava", "Aria", "Jenny", "Michelle")):
+            fallback_voice = "en-US-AriaNeural" if "Aria" not in voice else "en-US-AvaMultilingualNeural"
+        else:
+            fallback_voice = "en-US-AndrewNeural" if "Andrew" not in voice else "en-US-GuyNeural"
         for edge_voice in (voice, fallback_voice):
             try:
                 words_out = asyncio.run(_run_edge(edge_voice))
                 if tmp_mp3.exists() and tmp_mp3.stat().st_size >= 1500:
                     break
             except TypeError:
-                run(["edge-tts", "--voice", edge_voice, f"--rate={effective_rate}", "--text", spoken, "--write-media", str(tmp_mp3)])
+                run(["edge-tts", "--voice", edge_voice, f"--rate={effective_rate}", f"--pitch={effective_pitch}", "--text", spoken, "--write-media", str(tmp_mp3)])
                 words_out = []
                 if tmp_mp3.exists() and tmp_mp3.stat().st_size >= 1500:
                     break
@@ -578,14 +651,18 @@ def synth_kokoro(text: str, out_wav: Path, voice: str = DEFAULT_KOKORO_VOICE, sp
 
 
 def trim_chunk_silence(src_wav: Path, dest_wav: Path) -> bool:
-    """Trim leading/trailing dead air and gently tighten overlong mid-sentence TTS gaps."""
+    """Gently trim only dead leading/trailing silence without clipping soft final consonants
+    or natural dramatic pauses."""
     try:
+        # Leave conservative thresholds (-56dB) and keep 0.14s tail breath room so quiet
+        # endings ('s', 't', 'k', 'f', 'd') and natural sentence tapers are never cut off.
         af = (
-            "silenceremove=start_periods=1:start_duration=0.03:start_threshold=-44dB"
-            ":stop_periods=-1:stop_duration=0.52:stop_silence=0.18:stop_threshold=-45dB,"
+            "silenceremove=start_periods=1:start_duration=0.04:start_threshold=-54dB"
+            ":stop_periods=-1:stop_duration=0.80:stop_silence=0.30:stop_threshold=-54dB,"
             "areverse,"
-            "silenceremove=start_periods=1:start_duration=0.05:start_threshold=-44dB,"
-            "areverse"
+            "silenceremove=start_periods=1:start_duration=0.14:start_threshold=-58dB,"
+            "areverse,"
+            "apad=pad_dur=0.08"
         )
         run(["ffmpeg", "-y", "-i", str(src_wav), "-af", af, "-ar", "48000", "-ac", "2", str(dest_wav)])
         return dest_wav.exists() and dest_wav.stat().st_size > 2048
@@ -610,7 +687,7 @@ def compute_scene_duration(
     elif (text or "").strip().endswith("?"):
         gap = DEFAULT_QUESTION_GAP
     elif scene_type == "hook_slam":
-        gap = 0.18
+        gap = 0.22
     else:
         gap = DEFAULT_TAIL_GAP
     return max(1.5, round(raw_dur + gap, 3))
@@ -642,15 +719,17 @@ def master_chunk(src_wav: Path, dest_wav: Path, raw_dur: float, final_dur: float
         ])
         return
 
-    fade_out_st = max(0.05, raw_dur - 0.04)
+    # Fade out only at the very end of the padded silence tail so the final spoken word is NEVER faded or clipped.
+    fade_out_st = max(0.05, final_dur - 0.03)
     af = (
-        "highpass=f=75,"
+        "highpass=f=72,"
         "equalizer=f=180:t=q:w=1.2:g=1.8,"
-        "equalizer=f=3200:t=q:w=1.2:g=1.6,"
+        "equalizer=f=3000:t=q:w=1.2:g=1.4,"
         "equalizer=f=6800:t=q:w=1.8:g=-1.5,"
-        "acompressor=threshold=-18dB:ratio=2.4:attack=12:release=140:makeup=1.7,"
-        f"afade=t=in:ss=0:d=0.015,afade=t=out:st={fade_out_st:.3f}:d=0.04,"
-        f"apad=whole_dur={final_dur:.3f}"
+        "acompressor=threshold=-18dB:ratio=2.0:attack=15:release=180:makeup=1.5,"
+        f"afade=t=in:ss=0:d=0.012,"
+        f"apad=whole_dur={final_dur:.3f},"
+        f"afade=t=out:st={fade_out_st:.3f}:d=0.03"
     )
     run([
         "ffmpeg", "-y", "-i", str(src_wav),
@@ -672,6 +751,7 @@ def main():
     parser.add_argument("--whisper", action="store_true", default=os.environ.get("ENABLE_WHISPER", "0") == "1")
     parser.add_argument("--whisper-model", default=os.environ.get("WHISPER_MODEL", "base.en"))
     parser.add_argument("--tts-engine", default=os.environ.get("TTS_ENGINE", "auto"), choices=["auto", "kokoro", "edge", "gemini"])
+    parser.add_argument("--tts-voice", default=os.environ.get("TTS_VOICE", "auto"))
     parser.add_argument("--edge-rate", default=DEFAULT_EDGE_RATE)
     args = parser.parse_args()
 
@@ -694,7 +774,21 @@ def main():
     )
     preferred_engine = (args.tts_engine or "auto").lower()
 
-    episode_kokoro_voice = str(episode.get("tts_voice") or DEFAULT_KOKORO_VOICE).strip() or "af_heart"
+    cli_voice = (args.tts_voice or "").strip()
+    requested_voice = (
+        cli_voice
+        if cli_voice and cli_voice.lower() != "auto"
+        else str(episode.get("tts_voice") or DEFAULT_KOKORO_VOICE).strip()
+    )
+    voices = resolve_voices(requested_voice, fallback_gemini=args.voice)
+    episode_kokoro_voice = voices["kokoro"]
+    episode_edge_voice = voices["edge"]
+    episode_gemini_voice = voices["gemini"]
+    print(
+        f"[audio] Voice setup: engine={preferred_engine} | requested={requested_voice} "
+        f"| kokoro={episode_kokoro_voice} (ready={kokoro_ready}) | edge={episode_edge_voice} | gemini={episode_gemini_voice}"
+    )
+
     audio_jobs = []
     edge_mode = preferred_engine == "edge"
     fallback_reason = "TTS_ENGINE=edge selected" if edge_mode else ""
@@ -708,7 +802,7 @@ def main():
             base_edge_rate=args.edge_rate,
         )
         cache_key = hashlib.sha256(
-            f"{AUDIO_PIPELINE_REV}|{preferred_engine}|{prosody['edge_rate']}|{prosody['edge_pitch']}|{prosody['kokoro_speed']}|{episode_kokoro_voice}|{args.model}|{args.voice}|{style}|{text}".encode("utf-8")
+            f"{AUDIO_PIPELINE_REV}|{preferred_engine}|{prosody['edge_rate']}|{prosody['edge_pitch']}|{prosody['kokoro_speed']}|{episode_kokoro_voice}|{episode_edge_voice}|{args.model}|{episode_gemini_voice}|{style}|{text}".encode("utf-8")
         ).hexdigest()[:20]
         cached_wav = cache_dir / f"{cache_key}.wav"
         cached_words_file = cache_dir / f"{cache_key}.words.json"
@@ -729,7 +823,7 @@ def main():
             except (OSError, json.JSONDecodeError):
                 provider = ""
 
-        if provider == "edge-tts":
+        if provider.startswith("edge-tts"):
             edge_mode = True
             fallback_reason = fallback_reason or scene_fallback_reason or "cached edge-tts audio requires a uniform voice"
         elif not provider and text and not edge_mode:
@@ -741,7 +835,7 @@ def main():
                     fallback_reason = "Kokoro-82M unavailable; switched to edge-tts"
                     scene_fallback_reason = fallback_reason
             if not provider and preferred_engine in ("auto", "gemini") and not edge_mode:
-                used_gemini, reason = synth_gemini(text, style, cached_wav, args.model, args.voice)
+                used_gemini, reason = synth_gemini(text, style, cached_wav, args.model, episode_gemini_voice)
                 if used_gemini:
                     provider = f"gemini:{used_gemini}"
                 elif kokoro_ready and synth_kokoro(text, cached_wav, voice=episode_kokoro_voice, speed=float(prosody["kokoro_speed"])):
@@ -766,7 +860,7 @@ def main():
         })
 
     if edge_mode and all(
-        not job["text"] or job["provider"] == "edge-tts"
+        not job["text"] or job["provider"].startswith("edge-tts")
         for job in audio_jobs
     ):
         edge_mode = False
@@ -776,26 +870,21 @@ def main():
             text = job["text"]
             cached_wav = job["cached_wav"]
             prosody = job["prosody"]
-            if text and job["provider"] == "edge-tts" and cached_wav.exists() and cached_wav.stat().st_size >= 2048:
+            if text and job["provider"].startswith("edge-tts") and cached_wav.exists() and cached_wav.stat().st_size >= 2048:
                 continue
             job["cached_words_file"].unlink(missing_ok=True)
             provider = "silence"
             rel_words: list[dict] = []
             if text:
-                edge_voice = (
-                    "en-US-AvaMultilingualNeural"
-                    if episode_kokoro_voice.startswith(("af_", "bf_"))
-                    else "en-US-AndrewMultilingualNeural"
-                )
                 ok_edge, rel_words = synth_edge_tts(
                     text,
                     cached_wav,
-                    voice=edge_voice,
+                    voice=episode_edge_voice,
                     rate=str(prosody["edge_rate"]),
                     pitch=str(prosody["edge_pitch"]),
                 )
                 if ok_edge:
-                    provider = "edge-tts"
+                    provider = f"edge-tts:{episode_edge_voice}"
                 else:
                     raise RuntimeError(
                         f"edge-tts failed for scene {episode['scenes'][idx]['id']} after fallback"
@@ -862,12 +951,13 @@ def main():
         play_wav = cached_wav
         if has_speech:
             trimmed_wav = chunks_dir / f"{idx:03d}_{sid}.trim.wav"
-            if provider == "edge-tts" and rel_words:
-                # Preserve exact WordBoundary start offsets: trim trailing dead air only
+            is_edge_provider = provider.startswith("edge-tts")
+            if is_edge_provider and rel_words:
+                # Preserve exact WordBoundary start offsets: gently trim trailing dead air only
                 try:
                     run([
                         "ffmpeg", "-y", "-i", str(cached_wav),
-                        "-af", "areverse,silenceremove=start_periods=1:start_duration=0.06:start_threshold=-44dB,areverse",
+                        "-af", "areverse,silenceremove=start_periods=1:start_duration=0.14:start_threshold=-58dB,areverse,apad=pad_dur=0.06",
                         "-ar", "48000", "-ac", "2", str(trimmed_wav),
                     ])
                     if trimmed_wav.exists() and trimmed_wav.stat().st_size > 2048:
@@ -877,8 +967,17 @@ def main():
             elif trim_chunk_silence(cached_wav, trimmed_wav):
                 play_wav = trimmed_wav
 
+        # Guard: never allow trimmed audio to be shorter than actual WordBoundary speech end.
         raw_dur = ffprobe_duration(play_wav)
+        if has_speech and rel_words:
+            last_word_end = max(float(w.get("end", 0.0)) for w in rel_words)
+            if raw_dur < last_word_end + 0.04 and ffprobe_duration(cached_wav) >= last_word_end:
+                play_wav = cached_wav
+                raw_dur = ffprobe_duration(play_wav)
         final_dur = compute_scene_duration(raw_dur, min_dur, scene.get("type", ""), has_speech, text=text)
+        if has_speech and rel_words:
+            last_word_end = max(float(w.get("end", 0.0)) for w in rel_words)
+            final_dur = max(final_dur, round(last_word_end + DEFAULT_TAIL_GAP, 3))
 
         norm_wav = chunks_dir / f"{idx:03d}_{sid}.wav"
         master_chunk(play_wav, norm_wav, raw_dur, final_dur, is_silence=(not has_speech))
@@ -896,7 +995,7 @@ def main():
             ]
             timing_source = "edge-word-boundary"
         elif args.whisper and text and provider != "silence":
-            whisper_words = align_whisper(cached_wav, cursor, args.whisper_model)
+            whisper_words = align_whisper(play_wav, cursor, args.whisper_model)
             if whisper_words:
                 words = whisper_words
                 timing_source = f"whisper:{args.whisper_model}"
@@ -911,7 +1010,7 @@ def main():
                 cached_words_file.write_text(json.dumps(rel_save), encoding="utf-8")
 
         if not words:
-            words = build_word_timings(text, cursor, min(raw_dur, final_dur))
+            words = build_word_timings(text, cursor, max(0.2, min(raw_dur, final_dur) - 0.06))
 
         concat_list.append(norm_wav)
         timings.append({
