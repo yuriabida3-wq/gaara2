@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+out/
+renders/
+coverage/
+.cache*
+*.mp4
+*.wav
+*.mp3
+!templates/music/bed.mp3
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+.env*
+!.env.example

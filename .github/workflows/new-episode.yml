@@ -1,0 +1,87 @@
+name: Create New Episode (No AI Studio Needed)
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_id:
+        description: 'Folder slug (lowercase, dashes only, e.g. claude-5-review)'
+        required: true
+        type: string
+      topic:
+        description: 'Video title / topic (e.g. Claude 5 Benchmark & Cost Test Review)'
+        required: true
+        type: string
+      source_urls:
+        description: 'Source / YouTube press release URLs (space or comma separated)'
+        required: false
+        default: ''
+        type: string
+      notes:
+        description: 'Key facts, numbers, or your angle (optional)'
+        required: false
+        default: ''
+        type: string
+      format:
+        description: 'Episode format'
+        required: true
+        default: 'long'
+        type: choice
+        options:
+          - long
+          - short
+      accent:
+        description: 'Color accent'
+        required: true
+        default: 'cyan'
+        type: choice
+        options:
+          - cyan
+          - red
+          - amber
+          - violet
+
+permissions:
+  contents: write
+
+jobs:
+  create_episode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python & Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Generate episode.json via Gemini API
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 pipeline/00_create_episode.py \
+            --episode-id "${{ inputs.episode_id }}" \
+            --topic "${{ inputs.topic }}" \
+            --source-urls "${{ inputs.source_urls }}" \
+            --notes "${{ inputs.notes }}" \
+            --format "${{ inputs.format }}" \
+            --accent "${{ inputs.accent }}"
+
+      - name: Validate episode schema & retention
+        run: |
+          SLUG=$(python3 -c 'import re,sys; print(re.sub(r"[^a-z0-9]+","-",sys.argv[1].lower()).strip("-")[:48] or "new-episode")' "${{ inputs.episode_id }}")
+          node pipeline/01_validate.mjs "episodes/${SLUG}/episode.json"
+
+      - name: Commit new episode to main
+        run: |
+          git config user.name "TechPulse Studio Bot"
+          git config user.email "bot@techpulsestudio.org"
+          git add episodes/
+          if ! git diff --cached --quiet; then
+            git commit -m "feat(episode): create ${{ inputs.episode_id }}"
+            git push
+          fi

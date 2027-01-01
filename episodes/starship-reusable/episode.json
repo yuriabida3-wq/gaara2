@@ -1,0 +1,333 @@
+{
+  "id": "starship-reusable",
+  "title": "How SpaceX Starship Works & Actually Lands Back on the Tower",
+  "slug": "starship-reusable",
+  "topic": "SpaceX Starship Reusability",
+  "format": "short",
+  "accent": "amber",
+  "backdrop_theme": "space",
+  "is_demo": false,
+  "target_audience": "Space fans, curious viewers, and engineering enthusiasts who want a crystal-clear 60-second 3D breakdown of Starship reusability",
+  "open_loop": "How does a 408-foot rocket with zero landing legs fly back from orbit and get caught mid-air?",
+  "payoff_scene_id": "s10-evidence",
+  "sources": [
+    {
+      "id": "src-spacex",
+      "label": "SpaceX Starship V3 Specifications & Architecture",
+      "publisher": "SpaceX",
+      "url": "https://www.spacex.com/vehicles/starship/",
+      "published_at": "2026-12-20"
+    },
+    {
+      "id": "src-flight16",
+      "label": "Starship Flight 16 Double-Catch Orbital Mission Summary",
+      "publisher": "Orbital Radar",
+      "url": "https://orbitalradar.com/",
+      "published_at": "2026-12-22"
+    },
+    {
+      "id": "src-raptor3",
+      "label": "Raptor 3 Engine Thrust & Integrated Cooling Notes",
+      "publisher": "Wikipedia Spaceflight Archive",
+      "url": "https://en.wikipedia.org/wiki/SpaceX_Raptor",
+      "published_at": "2026-12-15"
+    }
+  ],
+  "packaging": {
+    "title_options": [
+      "How Starship Actually Works (With 3D Cutaways)",
+      "NO Landing Legs? How SpaceX Catches a 408-Foot Rocket",
+      "Starship Double Catch Explained in 60 Seconds"
+    ],
+    "thumbnail_text": "NO LANDING LEGS?!",
+    "description": "A 60-second 3D engineering breakdown of how SpaceX Starship V3 works — from 33 Raptor 3 engines and hot-staging separation to the 1,400°C belly-flop re-entry and Mechazilla's historic double catch on Flight 16 (Dec 2026).\n\nSources linked below.",
+    "tags": [
+      "SpaceX",
+      "Starship",
+      "Raptor 3",
+      "Mechazilla",
+      "Space Engineering",
+      "Reusable Rocket",
+      "3D Explainer"
+    ],
+    "ai_disclosure_note": "Narrated with synthetic voiceover over original deterministic 3D engineering diagrams based on late-2026 SpaceX Starship V3 specifications and mission reports."
+  },
+  "scenes": [
+    {
+      "id": "s01-hook",
+      "type": "hook_slam",
+      "duration_sec": 4.8,
+      "chapter": "Cold Open",
+      "export_short": true,
+      "short_hook": "ZERO LANDING LEGS.",
+      "model_3d": "starship_full",
+      "broll_query": "rocket launch night fire",
+      "voice_style": "Awe-struck documentary narrator, crisp punch on the twist",
+      "sfx": "impact",
+      "source_ids": ["src-spacex", "src-flight16"],
+      "narration": "A four-hundred-eight-foot steel skyscraper launches to space, separates mid-air, and comes home with zero landing legs. Here is how Starship actually pulls it off.",
+      "data": {
+        "eyebrow": "3D ENGINEERING BREAKDOWN",
+        "headline": "NO LANDING LEGS",
+        "subline": "Starship V3 · 124 m tall · 9 m wide stainless steel",
+        "stakes": "Watch the hot-stage ring separate mid-flight.",
+        "verdict": "FULLY REUSABLE"
+      }
+    },
+    {
+      "id": "s02-vs-stack",
+      "type": "vs_battle",
+      "duration_sec": 6.0,
+      "chapter": "Two Stages",
+      "export_short": true,
+      "short_hook": "THE TWO-STAGE SYSTEM",
+      "broll_query": "spacecraft orbit earth",
+      "voice_style": "Crisp clear explanation, contrast booster vs ship",
+      "sfx": "whoosh",
+      "source_ids": ["src-spacex"],
+      "narration": "Starship is two giant reusable rockets stacked together. Super Heavy on the bottom carries thirty-three Raptor 3 engines. The upper Ship flies six Raptors straight to orbit.",
+      "data": {
+        "eyebrow": "STARSHIP V3 STACK",
+        "headline": "33 VS 6 ENGINES",
+        "subline": "Sub-cooled liquid methane + liquid oxygen propellant",
+        "left": {
+          "name": "Super Heavy",
+          "subtitle": "72 m Booster · 3,650 t fuel",
+          "metric_label": "Raptor 3 Engines",
+          "value": 33,
+          "max_value": 36,
+          "unit": " engines",
+          "winner": true
+        },
+        "right": {
+          "name": "Starship Ship",
+          "subtitle": "Upper Stage · 100+ t cargo",
+          "metric_label": "Raptor + RVac Engines",
+          "value": 6,
+          "max_value": 36,
+          "unit": " engines",
+          "winner": false
+        },
+        "verdict": "HOT-STAGE IGNITES BEFORE SEPARATION"
+      }
+    },
+    {
+      "id": "s03-raptors",
+      "type": "big_stat",
+      "duration_sec": 5.8,
+      "chapter": "Raptor 3 Thrust",
+      "export_short": true,
+      "short_hook": "18.2 MILLION POUNDS",
+      "model_3d": "raptor_cluster",
+      "broll_query": "jet engine flame blue",
+      "voice_style": "Punchy momentum building on the thrust number",
+      "sfx": "riser",
+      "source_ids": ["src-spacex", "src-raptor3"],
+      "narration": "Together, those thirty-three Raptor 3 engines blast eighteen point two million pounds of liftoff thrust — enough to lift over a hundred metric tonnes even while saving fuel to fly back home.",
+      "data": {
+        "eyebrow": "SUPER HEAVY LIFTOFF THRUST",
+        "headline": "RAPTOR 3 CLUSTER",
+        "stat_value": 18.2,
+        "stat_suffix": "M",
+        "stat_decimals": 1,
+        "stat_label": "POUNDS-FORCE (~8,240 TONNES)",
+        "delta": "~250 TF PER RAPTOR 3 ENGINE",
+        "ring_percent": 94,
+        "subline": "13 center gimbaling engines steer · 20 outer engines push"
+      }
+    },
+    {
+      "id": "s04-bumper",
+      "type": "chapter_bumper",
+      "duration_sec": 3.4,
+      "chapter": "Coming Home",
+      "export_short": false,
+      "broll_query": "earth atmosphere space",
+      "voice_style": "Tight cinematic reset",
+      "sfx": "impact",
+      "source_ids": [],
+      "narration": "Now comes the terrifying part — surviving the fall.",
+      "data": {
+        "chapter_number": "02",
+        "eyebrow": "REUSABILITY SECRET",
+        "headline": "FALLING IN STYLE",
+        "subline": "Belly-Flop Drag · Ceramic Tiles · Tower Catch"
+      }
+    },
+    {
+      "id": "s05-reentry",
+      "type": "bench_race",
+      "duration_sec": 6.4,
+      "chapter": "Belly-Flop Re-Entry",
+      "export_short": true,
+      "short_hook": "1,400°C PLASMA SHIELD",
+      "model_3d": "starship_reentry",
+      "broll_query": "meteor fire sky",
+      "voice_style": "Tense wonder, clear numbers for viewers",
+      "sfx": "whoosh",
+      "source_ids": ["src-spacex", "src-raptor3"],
+      "narration": "Instead of plunging nose-first, Starship flops flat on its belly like a skydiver. Black ceramic tiles absorb plasma above fourteen hundred degrees Celsius while four aero flaps steer it straight back.",
+      "data": {
+        "eyebrow": "RE-ENTRY ARCHITECTURE",
+        "headline": "WHY IT STAYS INTACT",
+        "rows": [
+          {
+            "label": "Full Reuse Payload",
+            "value": 100,
+            "max_value": 120,
+            "unit": "+ t",
+            "highlight": true,
+            "note": "To LEO"
+          },
+          {
+            "label": "Re-entry Angle",
+            "value": 70,
+            "max_value": 90,
+            "unit": "°",
+            "highlight": true,
+            "note": "Belly-flop drag"
+          },
+          {
+            "label": "Propellant Saved",
+            "value": 3650,
+            "max_value": 4000,
+            "unit": " t",
+            "highlight": false,
+            "note": "Booster capacity"
+          }
+        ],
+        "verdict": "Ditching heavy landing legs puts extra tons straight into orbit"
+      }
+    },
+    {
+      "id": "s06-catch",
+      "type": "big_stat",
+      "duration_sec": 6.2,
+      "chapter": "The Tower Catch",
+      "export_short": true,
+      "short_hook": "CAUGHT BY CHOPSTICKS",
+      "model_3d": "booster_catch",
+      "broll_query": "industrial steel tower night",
+      "voice_style": "Climactic reveal, crisp pause before the catch",
+      "sfx": "impact",
+      "source_ids": ["src-flight16", "src-spacex"],
+      "narration": "At the last second, the center Raptors relight, flipping the rocket upright. Steel chopstick arms on the launch tower reach out and catch the entire booster right by its side pins — no legs needed.",
+      "data": {
+        "eyebrow": "MECHAZILLA RECOVERY",
+        "headline": "MID-AIR TOWER CATCH",
+        "stat_value": 0,
+        "stat_suffix": "",
+        "stat_decimals": 0,
+        "stat_label": "LANDING LEGS ON BOOSTER OR SHIP",
+        "delta": "MASS SAVED -> PAYLOAD TO ORBIT",
+        "ring_percent": 100,
+        "subline": "Tower arms replace heavy steel legs on every single flight"
+      }
+    },
+    {
+      "id": "s07-quote",
+      "type": "tweet_card",
+      "duration_sec": 5.8,
+      "chapter": "Double Catch",
+      "export_short": false,
+      "broll_query": "space launch pad sunset",
+      "voice_style": "Historic news flash energy",
+      "sfx": "ping",
+      "source_ids": ["src-flight16"],
+      "narration": "And on December twenty-first, twenty twenty-six, SpaceX pulled off Flight sixteen — the first-ever double catch, grabbing both the booster and the orbital ship on the same mission.",
+      "data": {
+        "eyebrow": "HISTORIC MILESTONE",
+        "headline": "FIRST DOUBLE CATCH",
+        "display_name": "Starship Flight 16 Log",
+        "handle": "@flight_tracker",
+        "verified": true,
+        "post_date": "Dec 22, 2026",
+        "quote": "Both Super Heavy and the orbital Starship upper stage returned to the launch tower and were caught by the mechanical arms from the same mission.",
+        "highlight_words": "first-ever",
+        "verdict": "Flight 5: Booster · Flight 15: Ship · Flight 16: Both"
+      }
+    },
+    {
+      "id": "s08-terminal",
+      "type": "terminal_demo",
+      "duration_sec": 5.8,
+      "chapter": "Turnaround Loop",
+      "export_short": false,
+      "broll_query": "mission control screens dark",
+      "voice_style": "Tight analytical readout",
+      "sfx": "ping",
+      "source_ids": ["src-spacex", "src-raptor3"],
+      "narration": "Raptor 3 also hides external pipes and heat shields inside the metal walls itself. Fewer exposed parts means less fire damage and faster inspections between launches.",
+      "data": {
+        "eyebrow": "WHY RAPTOR 3 MATTERS",
+        "headline": "BUILT FOR RAPID REUSE",
+        "prompt_cmd": "starship --inspect raptor-3 --diff raptor-2",
+        "terminal_lines": [
+          "external piping : integrated inside chamber walls",
+          "engine shield   : eliminated (saves dead mass)",
+          "thrust rating   : ~250 tf sea-level / 275 tf RVac",
+          "recovery gear   : 0 legs (tower chopsticks)"
+        ],
+        "output_badge": "SIMPLER = FASTER REFLIGHT"
+      }
+    },
+    {
+      "id": "s09-caveat",
+      "type": "headline_zoom",
+      "duration_sec": 6.4,
+      "chapter": "The Honest Catch",
+      "export_short": true,
+      "short_hook": "THE REAL BOTTLENECK",
+      "broll_query": "welding sparks metal factory",
+      "voice_style": "Skeptical grounded engineer — slow slightly for impact",
+      "sfx": "whoosh",
+      "source_ids": ["src-flight16", "src-spacex"],
+      "narration": "Here is the catch nobody tells you. Catching rockets isn't the hardest job anymore — keeping thousands of fragile ceramic tiles intact so you can refly the same day without massive repairs is.",
+      "data": {
+        "eyebrow": "ENGINEERING REALITY CHECK",
+        "headline": "THE HARDEST PROBLEM",
+        "publication": "Spaceflight Engineering Analysis",
+        "article_date": "Dec 2026",
+        "excerpt": "Double tower catches prove precision guidance works. True airline-style reuse now depends on inspecting and turning around thermal protection tiles without weeks of refurbishment.",
+        "highlight_phrase": "thermal protection tiles",
+        "caveat": "Catching a rocket is solved — reflying it in 24 hours is the real fight."
+      }
+    },
+    {
+      "id": "s10-evidence",
+      "type": "timeline_node",
+      "duration_sec": 6.8,
+      "chapter": "Reusability Timeline",
+      "export_short": false,
+      "broll_query": "stars galaxy deep space",
+      "voice_style": "Upbeat inspiring closer with punchy question",
+      "sfx": "riser",
+      "source_ids": ["src-flight16", "src-spacex"],
+      "narration": "Booster caught in twenty twenty-four. Ship caught in November twenty twenty-six. Both caught together in December. Next milestone? Reflying the same ship in hours. Would you ride Starship to Mars?",
+      "data": {
+        "eyebrow": "REUSABILITY ROADMAP",
+        "headline": "CATCH -> REFLY FAST",
+        "steps": [
+          {
+            "date": "OCT 2024",
+            "title": "Flight 5 · Booster Catch",
+            "detail": "First Super Heavy caught mid-air",
+            "active": false
+          },
+          {
+            "date": "NOV 2026",
+            "title": "Flight 15 · Ship Catch",
+            "detail": "First upper-stage Starship recovery",
+            "active": false
+          },
+          {
+            "date": "DEC 2026",
+            "title": "Flight 16 · Double Catch",
+            "detail": "Both stages recovered from one mission",
+            "active": true
+          }
+        ]
+      }
+    }
+  ]
+}

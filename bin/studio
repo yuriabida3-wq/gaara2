@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# TechPulse Studio — Simple Termux CLI (no overheating on your phone!)
+# Usage: ./bin/studio <setup|list|new|preview|render|pull|status> [episode_id] [aspect: 16:9|9:16|both]
+set -euo pipefail
+
+CMD="${1:-help}"
+EP="${2:-claude-fable-52-review}"
+ASPECT="${3:-both}"
+WORKFLOW="render-episode.yml"
+
+case "$CMD" in
+  setup)
+    echo "Setting up Android storage permission so finished videos show up in your Gallery..."
+    if command -v termux-setup-storage >/dev/null 2>&1; then
+      termux-setup-storage
+    else
+      echo "(Not running on Termux — videos will be saved in ./renders/<episode-id>/)"
+    fi
+    echo "Done! Next run: ./bin/studio preview claude-fable-52-review both"
+    ;;
+
+  list)
+    echo "Available episodes under episodes/:"
+    for f in episodes/*/episode.json; do
+      [ -f "$f" ] || continue
+      node -e "const fs=require('fs');const ep=JSON.parse(fs.readFileSync('$f','utf8'));console.log(' - '+ep.id+' ('+ep.format+', '+ep.scenes.length+' scenes): '+ep.title);"
+    done
+    ;;
+
+  new)
+    if [[ -z "${2:-}" ]]; then
+      echo "Please give your episode a short name, for example:"
+      echo "  ./bin/studio new starship-update"
+      exit 1
+    fi
+    mkdir -p "episodes/$EP/assets"
+    cp "episodes/sample-ai-bench/episode.json" "episodes/$EP/episode.json"
+    node -e "
+      const fs = require('fs');
+      const p = 'episodes/$EP/episode.json';
+      const ep = JSON.parse(fs.readFileSync(p, 'utf8'));
+      ep.id = '$EP'; ep.slug = '$EP'; ep.is_demo = false;
+      fs.writeFileSync(p, JSON.stringify(ep, null, 2));
+    "
+    echo "Created episodes/$EP/episode.json and episodes/$EP/assets/"
+    echo "Paste your script JSON from the TechPulse web app, drop any screenshots in assets/, then commit and push."
+    ;;
+
+  preview)
+    echo "Checking episodes/$EP/episode.json..."
+    node pipeline/01_validate.mjs "episodes/$EP/episode.json"
+    echo "Starting a fast cloud draft preview ($EP, $ASPECT)..."
+    gh workflow run "$WORKFLOW" -f episode_id="$EP" -f mode=preview -f aspect="$ASPECT"
+    echo "Job started! Run './bin/studio status' to watch progress."
+    echo "Tip: only if you want to keep your screen awake while watching a long run, run: termux-wake-lock"
+    ;;
+
+  render)
+    echo "Checking episodes/$EP/episode.json..."
+    node pipeline/01_validate.mjs "episodes/$EP/episode.json"
+    echo "Starting a full 1080p cloud render ($EP, $ASPECT)..."
+    gh workflow run "$WORKFLOW" -f episode_id="$EP" -f mode=render -f aspect="$ASPECT"
+    echo "Job started! Run './bin/studio status' to watch progress."
+    echo "Tip: you can close Termux — GitHub renders in the cloud. Only run 'termux-wake-lock' if watching live."
+    ;;
+
+  status)
+    echo "Recent cloud render runs:"
+    gh run list --workflow="$WORKFLOW" --limit 6
+    ;;
+
+  pull)
+    LATEST_TAG=$(gh release list --limit 20 | awk -v ep="ep-${EP}-" '$0 ~ ep {print $1; exit}')
+    if [[ -z "$LATEST_TAG" ]]; then
+      echo "No finished GitHub Release found yet for episode '$EP'."
+      echo "Run './bin/studio status' to check if your render is still running."
+      exit 1
+    fi
+
+    if [[ -d "$HOME/storage/downloads" ]]; then
+      DEST="$HOME/storage/downloads/$EP"
+    else
+      DEST="renders/$EP"
+    fi
+
+    mkdir -p "$DEST"
+    echo "Downloading finished videos ($LATEST_TAG) to $DEST ..."
+    gh release download "$LATEST_TAG" --dir "$DEST" --clobber
+    ls -lh "$DEST"
+    if [[ -d "$HOME/storage/downloads" ]]; then
+      echo "Saved to your phone's Downloads/$EP folder — check your Gallery or Files app!"
+    fi
+    ;;
+
+  *)
+    cat <<EOF
+TechPulse Studio CLI (Simple Plain-English Commands)
+
+  ./bin/studio setup                 Allow Termux to save MP4s to Android Downloads
+  ./bin/studio list                  List all episodes available to render
+  ./bin/studio new <name>            Create a new episode folder and assets/ slot
+  ./bin/studio preview <name> [16:9|9:16|both]   Send a fast 24fps draft render
+  ./bin/studio render <name> [16:9|9:16|both]    Send a full 1080p cloud render
+  ./bin/studio status                See if your cloud render is finished
+  ./bin/studio pull <name>           Download final MP4s + metadata to Downloads
+EOF
+    ;;
+esac

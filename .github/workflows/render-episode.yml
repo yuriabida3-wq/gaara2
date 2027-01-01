@@ -1,0 +1,452 @@
+name: Render TechPulse Episode
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_id:
+        description: 'Episode folder name (optimus-vs-figure03, claude-fable-52-review, starship-reusable, helium-vs-opus55, sample-ai-bench)'
+        required: true
+        default: 'optimus-vs-figure03'
+      mode:
+        description: 'preview (fast 24fps draft) or render (full 1080p MP4)'
+        type: choice
+        options:
+          - preview
+          - render
+        default: 'render'
+      aspect:
+        description: 'Output aspect ratio (both exports 16:9 review + extracted 9:16 Shorts)'
+        type: choice
+        options:
+          - '16:9'
+          - '9:16'
+          - 'both'
+        default: 'both'
+      enable_whisper:
+        description: 'Exact Gemini TTS word timestamps via faster-whisper (slower prepare)'
+        type: boolean
+        default: false
+      media_mode:
+        description: 'B-roll media mode (auto fetches free photos + video clips; video prefers clips; photo is images only)'
+        type: choice
+        options:
+          - auto
+          - video
+          - photo
+        default: 'auto'
+      music_volume:
+        description: 'Ducked background music level (0.02 to 0.45)'
+        required: false
+        default: '0.15'
+      footage_mode:
+        description: 'Real-footage clips in assets/sources/ (auto uses PySceneDetect + Gemini EDL)'
+        type: choice
+        options:
+          - auto
+          - manual_only
+          - off
+        default: 'auto'
+      transition_mode:
+        description: 'Cut style between scenes (hard is fastest lossless; xfade adds 0.22s smooth dissolves)'
+        type: choice
+        options:
+          - hard
+          - xfade
+        default: 'hard'
+      video_urls:
+        description: 'Optional >25MB clip URLs (Google Drive, Dropbox, GitHub Release, direct MP4, or YouTube, comma/space separated)'
+        required: false
+        default: ''
+        type: string
+      tts_engine:
+        description: 'Voice engine (auto tries Gemini -> Kokoro -> Edge; kokoro is 100% free & offline; edge is fast)'
+        type: choice
+        options:
+          - auto
+          - kokoro
+          - edge
+          - gemini
+        default: 'auto'
+      edge_tts_rate:
+        description: 'Edge-TTS speaking pace (e.g. +4%, +8%, +0%)'
+        required: false
+        default: '+4%'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      scenes: ${{ steps.plan.outputs.scenes }}
+      aspects: ${{ steps.plan.outputs.aspects }}
+      episode_path: ${{ steps.plan.outputs.episode_path }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache Python pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-tts-${{ runner.os }}-v2-${{ inputs.enable_whisper }}
+
+      - name: Cache TTS narration WAVs & exact word timings
+        uses: actions/cache@v4
+        with:
+          path: .cache/tts
+          key: tts-${{ inputs.episode_id }}-${{ hashFiles(format('episodes/{0}/episode.json', inputs.episode_id)) }}
+          restore-keys: |
+            tts-${{ inputs.episode_id }}-
+            tts-
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Install Python TTS stack (edge-tts>=7.4.3 + optional Kokoro-82M / faster-whisper)
+        run: |
+          pip install --upgrade "edge-tts>=7.4.3" google-genai
+          if [ "${{ inputs.enable_whisper }}" = "true" ]; then
+            pip install --upgrade faster-whisper
+          fi
+          if [ "${{ inputs.tts_engine }}" = "kokoro" ]; then
+            pip install --upgrade kokoro-onnx soundfile
+          fi
+
+      - name: Cache Kokoro-82M voice models (only when tts_engine=kokoro)
+        if: inputs.tts_engine == 'kokoro'
+        uses: actions/cache@v4
+        with:
+          path: .cache/kokoro
+          key: kokoro-82m-v1
+
+      - name: Download Kokoro-82M models if missing
+        if: inputs.tts_engine == 'kokoro'
+        run: |
+          mkdir -p .cache/kokoro
+          if [ ! -f .cache/kokoro/kokoro-v1.0.onnx ]; then
+            curl -L --fail -o .cache/kokoro/kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+          fi
+          if [ ! -f .cache/kokoro/voices-v1.0.bin ]; then
+            curl -L --fail -o .cache/kokoro/voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+          fi
+
+      - name: Validate episode schema, sources & retention rules
+        run: node pipeline/01_validate.mjs "episodes/${{ inputs.episode_id }}/episode.json"
+
+      - name: Cache stock media search responses (24h Pixabay ToS reuse)
+        uses: actions/cache@v4
+        with:
+          path: .cache/media
+          key: media-v2-${{ inputs.episode_id }}-${{ hashFiles(format('episodes/{0}/episode.json', inputs.episode_id), 'pipeline/03_assets.mjs') }}
+          restore-keys: |
+            media-v2-${{ inputs.episode_id }}-
+            media-v2-
+
+      - name: Gather & download best free B-roll media per target aspect
+        env:
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+        run: |
+          ASPECT_LIST=$([ "${{ inputs.aspect }}" = "both" ] && echo "16:9 9:16" || echo "${{ inputs.aspect }}")
+          for ASP in $ASPECT_LIST; do
+            TAG=$(echo "$ASP" | tr ':' 'x')
+            node pipeline/03_assets.mjs \
+              "episodes/${{ inputs.episode_id }}/episode.json" \
+              --out "out/assets_${TAG}" \
+              --aspect "$ASP" \
+              --media-mode "${{ inputs.media_mode || 'auto' }}" \
+              --cache ".cache/media" \
+              --limit 5 || true
+          done
+
+      - name: Upload downloaded B-roll assets (1-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: assets-${{ inputs.episode_id }}
+          path: out/assets_*
+          retention-days: 1
+          if-no-files-found: ignore
+
+      - name: Fetch external clips from video_urls or sources.txt (bypasses 25MB GitHub web upload limit)
+        if: inputs.footage_mode != 'off'
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        run: |
+          EP_DIR="episodes/${{ inputs.episode_id }}"
+          SRC_DIR="${EP_DIR}/assets/sources"
+          mkdir -p "$SRC_DIR"
+          URLS="${{ inputs.video_urls }}"
+          if [ -f "${EP_DIR}/sources.txt" ]; then
+            URLS="$URLS $(grep -E '^https?://' "${EP_DIR}/sources.txt" | tr '\n' ' ')"
+          fi
+          URLS=$(echo "$URLS" | xargs || true)
+          if [ -n "$URLS" ]; then
+            pip install --upgrade yt-dlp || true
+            python3 pipeline/02c_fetch_urls.py "$SRC_DIR" "$URLS"
+          fi
+
+      - name: Cache smart footage EDL & sliced clips
+        if: inputs.footage_mode != 'off'
+        uses: actions/cache@v4
+        with:
+          path: .cache/footage
+          key: footage-v2-${{ inputs.episode_id }}-${{ inputs.video_urls != '' && github.run_id || 'local' }}-${{ hashFiles(format('episodes/{0}/episode.json', inputs.episode_id), format('episodes/{0}/sources.txt', inputs.episode_id), format('episodes/{0}/assets/sources/*', inputs.episode_id), format('episodes/{0}/*.mp4', inputs.episode_id), format('episodes/{0}/*.mov', inputs.episode_id), format('episodes/{0}/*.webm', inputs.episode_id), 'pipeline/02b_ingest_broll.py') }}
+          restore-keys: |
+            footage-v2-${{ inputs.episode_id }}-
+            footage-v2-
+
+      - name: Slice transformative real-footage clips per target aspect (PySceneDetect + Gemini EDL + FFmpeg)
+        if: inputs.footage_mode != 'off'
+        env:
+          GEMINI_API_KEY: ${{ inputs.footage_mode == 'auto' && secrets.GEMINI_API_KEY || '' }}
+        run: |
+          if [ "${{ inputs.footage_mode }}" = "auto" ] && [ -n "$(find "episodes/${{ inputs.episode_id }}" -maxdepth 3 \( -iname "*.mp4" -o -iname "*.mov" -o -iname "*.webm" -o -iname "*.m4v" \) 2>/dev/null)" ]; then
+            pip install --upgrade "scenedetect[opencv-headless]" || echo "warn: scenedetect install skipped, using FFmpeg fallback"
+          fi
+          ASPECT_LIST=$([ "${{ inputs.aspect }}" = "both" ] && echo "16:9 9:16" || echo "${{ inputs.aspect }}")
+          for ASP in $ASPECT_LIST; do
+            TAG=$(echo "$ASP" | tr ':' 'x')
+            python3 pipeline/02b_ingest_broll.py \
+              "episodes/${{ inputs.episode_id }}/episode.json" \
+              --out "out/footage_${TAG}" \
+              --aspect "$ASP" \
+              --mode "${{ inputs.footage_mode || 'auto' }}" \
+              --cache ".cache/footage"
+          done
+
+      - name: Upload sliced footage clips (1-day retention)
+        if: inputs.footage_mode != 'off'
+        uses: actions/upload-artifact@v4
+        with:
+          name: footage-${{ inputs.episode_id }}
+          path: out/footage_*
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Generate continuous voice master + exact word timings + procedural SFX
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
+          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'Charon' }}
+          TTS_ENGINE: ${{ inputs.tts_engine || 'auto' }}
+          EDGE_TTS_RATE: ${{ inputs.edge_tts_rate || '+4%' }}
+          KOKORO_MODEL_PATH: ${{ inputs.tts_engine == 'kokoro' && '.cache/kokoro/kokoro-v1.0.onnx' || '' }}
+          KOKORO_VOICES_PATH: ${{ inputs.tts_engine == 'kokoro' && '.cache/kokoro/voices-v1.0.bin' || '' }}
+          ENABLE_WHISPER: ${{ inputs.enable_whisper && '1' || '0' }}
+        run: |
+          python3 pipeline/02_audio.py \
+            "episodes/${{ inputs.episode_id }}/episode.json" \
+            --out "out/audio" \
+            --cache ".cache/tts" \
+            --tts-engine "${{ inputs.tts_engine || 'auto' }}" \
+            --edge-rate "${{ inputs.edge_tts_rate || '+4%' }}"
+
+      - name: Upload temporary audio master (1-day retention to stay under 500 MB cap)
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-${{ inputs.episode_id }}
+          path: out/audio
+          retention-days: 1
+
+      - name: Build parallel matrix plan
+        id: plan
+        run: |
+          node -e '
+            const fs = require("fs");
+            const epPath = "episodes/${{ inputs.episode_id }}/episode.json";
+            const ep = JSON.parse(fs.readFileSync(epPath, "utf8"));
+            const scenes = ep.scenes.map((s, idx) => ({ id: s.id, idx }));
+            const reqAspect = "${{ inputs.aspect }}";
+            const aspects = reqAspect === "both" ? ["16:9", "9:16"] : [reqAspect];
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `scenes=${JSON.stringify(scenes)}\n`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `aspects=${JSON.stringify(aspects)}\n`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `episode_path=${epPath}\n`);
+          '
+
+  render_scenes:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        scene: ${{ fromJson(needs.prepare.outputs.scenes) }}
+        aspect: ${{ fromJson(needs.prepare.outputs.aspects) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cache Google Fonts (Anton, DM Sans, JetBrains Mono)
+        id: fonts-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/fonts
+          key: tp-fonts-v1
+
+      - name: Install FFmpeg & Chromium system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ffmpeg fontconfig curl \
+            libnss3 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 \
+            libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 \
+            libpango-1.0-0 libcairo2
+          sudo apt-get install -y --no-install-recommends libasound2t64 || sudo apt-get install -y --no-install-recommends libasound2 || true
+          if [ "${{ steps.fonts-cache.outputs.cache-hit }}" != "true" ]; then
+            mkdir -p ~/.local/share/fonts
+            curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf" -o ~/.local/share/fonts/Anton-Regular.ttf || echo "warn: Anton font download failed"
+            curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans%5Bopsz%2Cwght%5D.ttf" -o ~/.local/share/fonts/DMSans.ttf || echo "warn: DM Sans font download failed"
+            curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf" -o ~/.local/share/fonts/JetBrainsMono.ttf || echo "warn: JetBrains Mono font download failed"
+          fi
+          fc-cache -f || true
+
+      - name: Download audio master timings
+        uses: actions/download-artifact@v4
+        with:
+          name: audio-${{ inputs.episode_id }}
+          path: out/audio
+
+      - name: Download best B-roll media
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: assets-${{ inputs.episode_id }}
+          path: out/downloaded_assets
+
+      - name: Download sliced real-footage clips
+        if: inputs.footage_mode != 'off'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: footage-${{ inputs.episode_id }}
+          path: out/downloaded_footage
+
+      - name: Compile standalone HyperFrames scene HTML
+        run: |
+          ASPECT_TAG=$(echo "${{ matrix.aspect }}" | tr ':' 'x')
+          ASSETS_DIR="out/downloaded_assets/assets_${ASPECT_TAG}"
+          [ -d "$ASSETS_DIR" ] || ASSETS_DIR="out/downloaded_assets"
+          FOOTAGE_DIR="out/downloaded_footage/footage_${ASPECT_TAG}"
+          [ -d "$FOOTAGE_DIR" ] || FOOTAGE_DIR="out/downloaded_footage"
+          node pipeline/04_build_scene.mjs \
+            "episodes/${{ inputs.episode_id }}/episode.json" \
+            --scene "${{ matrix.scene.id }}" \
+            --aspect "${{ matrix.aspect }}" \
+            --timings "out/audio/timings.json" \
+            --assets "$ASSETS_DIR" \
+            --footage "$FOOTAGE_DIR" \
+            --out "out/scene_${ASPECT_TAG}"
+
+      - name: Cache HyperFrames CLI & Playwright Chromium
+        id: hf-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/hyperframes
+            ~/.npm
+            ~/.cache/ms-playwright
+            ~/.cache/hyperframes
+          key: hyperframes-cli-browser-${{ runner.os }}-v3
+
+      - name: Install cached HyperFrames CLI (avoids slow npx resolution per scene)
+        run: |
+          if [ ! -x "$HOME/.local/hyperframes/node_modules/.bin/hyperframes" ]; then
+            mkdir -p "$HOME/.local/hyperframes"
+            npm install --prefix "$HOME/.local/hyperframes" --no-audit --no-fund hyperframes
+          fi
+
+      - name: Render scene chunk via HyperFrames
+        env:
+          HYPERFRAMES_NO_ORPHAN_CLEANUP: "1"
+        run: |
+          HF_BIN="$HOME/.local/hyperframes/node_modules/.bin/hyperframes"
+          ASPECT_TAG=$(echo "${{ matrix.aspect }}" | tr ':' 'x')
+          FPS=$([ "${{ inputs.mode }}" = "preview" ] && echo "24" || echo "30")
+          QUALITY=$([ "${{ inputs.mode }}" = "preview" ] && echo "draft" || echo "high")
+          mkdir -p "out/chunks_${ASPECT_TAG}"
+          OUT_FILE="$GITHUB_WORKSPACE/out/chunks_${ASPECT_TAG}/$(printf '%03d' ${{ matrix.scene.idx }})_${{ matrix.scene.id }}.mp4"
+          "$HF_BIN" render \
+            --composition "out/scene_${ASPECT_TAG}/index.html" \
+            --output "$OUT_FILE" \
+            --fps "$FPS" \
+            --quality "$QUALITY" \
+            --workers 2 \
+            --format mp4
+
+      - name: Upload temporary chunk (1-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ inputs.episode_id }}-${{ matrix.aspect == '9:16' && '9x16' || '16x9' }}-${{ matrix.scene.id }}
+          path: out/chunks_*/*.mp4
+          retention-days: 1
+
+  stitch_and_release:
+    needs: [prepare, render_scenes]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Download audio master
+        uses: actions/download-artifact@v4
+        with:
+          name: audio-${{ inputs.episode_id }}
+          path: out/audio
+
+      - name: Download all rendered chunks
+        uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-${{ inputs.episode_id }}-*
+          path: out/downloaded_chunks
+          merge-multiple: false
+
+      - name: Stitch lossless MP4s, mix -14 LUFS master + ducked music, extract Shorts & QA gate
+        env:
+          MUSIC_VOLUME: ${{ inputs.music_volume || '0.15' }}
+          TRANSITION_MODE: ${{ inputs.transition_mode || 'hard' }}
+        run: |
+          mkdir -p out/release
+          for ASPECT in ${{ join(fromJson(needs.prepare.outputs.aspects), ' ') }}; do
+            TAG=$(echo "$ASPECT" | tr ':' 'x')
+            mkdir -p "out/chunks_${TAG}"
+            find out/downloaded_chunks -type f -path "*${TAG}*" -name "*.mp4" -exec cp {} "out/chunks_${TAG}/" \;
+            node pipeline/05_stitch_mix.mjs \
+              --episode "episodes/${{ inputs.episode_id }}/episode.json" \
+              --chunks "out/chunks_${TAG}" \
+              --audio "out/audio" \
+              --out "out/release" \
+              --aspect "$ASPECT"
+            node pipeline/06_qa_gate.mjs \
+              "out/release/${{ inputs.episode_id }}_${TAG}.mp4" \
+              --aspect "$ASPECT"
+          done
+
+      - name: Publish final MP4s & youtube_meta.txt to GitHub Releases (2 GiB/file limit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG_NAME="ep-${{ inputs.episode_id }}-${{ github.run_number }}"
+          gh release delete "$TAG_NAME" --yes || true
+          gh release create "$TAG_NAME" out/release/*.mp4 out/release/youtube_meta.txt \
+            --title "TechPulse: ${{ inputs.episode_id }} (${{ inputs.mode }}, run #${{ github.run_number }})" \
+            --notes-file out/release/youtube_meta.txt \
+            --latest=false

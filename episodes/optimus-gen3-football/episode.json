@@ -1,0 +1,335 @@
+{
+  "id": "optimus-gen3-football",
+  "slug": "optimus-gen3-football",
+  "title": "Tesla Optimus Gen 3 Plays Football: Progress or Show?",
+  "topic": "Tesla Optimus Gen 3 football reveal",
+  "format": "long",
+  "accent": "cyan",
+  "backdrop_theme": "ai",
+  "style_blueprint": "ai_grid_farzad",
+  "voice_mode": "synthetic_disclosed",
+  "signature_test": "The Factory Cost-Per-Hour Test",
+  "creator_pov": "The movement is impressive, but football is not proof the robot can do a job.",
+  "community_prompt": "What job would you give this robot first?",
+  "is_demo": false,
+  "open_loop": "Is this real progress or just a show?",
+  "payoff_scene_id": "take",
+  "sources": [
+    {
+      "id": "s1",
+      "label": "Optimus Gen 3 video report",
+      "publisher": "Humanoids Daily",
+      "url": "https://www.humanoidsdaily.com/news/tesla-reveals-optimus-gen-3-video-soccer",
+      "published_at": "2026-12-31"
+    },
+    {
+      "id": "s2",
+      "label": "Optimus Gen 3 autonomy report",
+      "publisher": "Teslarati",
+      "url": "https://www.teslarati.com/tesla-optimus-gen-3-autonomous/",
+      "published_at": "2026-12-31"
+    },
+    {
+      "id": "s3",
+      "label": "Gen 3 soccer reveal",
+      "publisher": "Inven Global",
+      "url": "https://www.invenglobal.com/articles/30691/no-teleop-tesla-unveils-optimus-gen-3-playing-soccer",
+      "published_at": "2026-12-31"
+    },
+    {
+      "id": "s4",
+      "label": "Optimus price target and shipping plans",
+      "publisher": "IBTimes Australia",
+      "url": "https://www.ibtimes.com.au/tesla-optimus-commercial-shipments-2027-1875539",
+      "published_at": "2026"
+    }
+  ],
+  "packaging": {
+    "title_options": [
+      "Tesla's Robots Play Football. Is It Real?",
+      "Optimus Gen 3: Real Progress or a Show?",
+      "What Tesla's Robot Football Video Leaves Out"
+    ],
+    "thumbnail_text": "NO REMOTE CONTROL?",
+    "description": "Tesla showed Optimus Gen 3 playing football. What the video shows, what it leaves out, and my own cost-per-hour estimate. Sources: Humanoids Daily, Teslarati, Inven Global, IBTimes Australia.",
+    "tags": [
+      "Tesla",
+      "Optimus",
+      "humanoid robot",
+      "AI",
+      "robotics"
+    ],
+    "ai_disclosure_note": "Narration uses an AI voice. Graphics are illustrations. Cost figures are the creator's estimate."
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "type": "hook_slam",
+      "duration_sec": 9,
+      "source_ids": [
+        "s1",
+        "s2"
+      ],
+      "narration": "Two football players. No blood, no joystick. Tesla says nobody is controlling them. So, is it real progress?",
+      "data": {
+        "eyebrow": "OPTIMUS GEN 3",
+        "headline": "NO REMOTE CONTROL?",
+        "subline": "Tesla's robots play one-on-one",
+        "stakes": "Real progress, or a good show?"
+      },
+      "export_short": true,
+      "short_hook": "Tesla says nobody controls these players",
+      "sfx": "impact",
+      "broll_query": "robot playing football",
+      "voice_style": "Close, curious, a short pause before the question.",
+      "footage_clip": {
+        "source_file": "videoplayback.mp4",
+        "start_sec": 10,
+        "end_sec": 13.5,
+        "display_mode": "spotlight_card",
+        "muted": true,
+        "source_label": "Footage: Tesla",
+        "callout_label": "TESLA'S CLAIM: NO TELEOP",
+        "crop_focus": "auto_track",
+        "license_note": "Short Tesla excerpt used with commentary"
+      }
+    },
+    {
+      "id": "reveal",
+      "type": "timeline_node",
+      "duration_sec": 15,
+      "source_ids": [
+        "s1",
+        "s3"
+      ],
+      "narration": "On the last day of twenty twenty-six, Tesla showed Optimus Gen three. The first thing it did was play football, at Tesla's engineering base in Palo Alto.",
+      "data": {
+        "eyebrow": "THE REVEAL",
+        "headline": "31 December 2026",
+        "steps": [
+          {
+            "date": "Indoors",
+            "title": "Training start",
+            "detail": "Flat, controlled space"
+          },
+          {
+            "date": "Outdoors",
+            "title": "Harder ground",
+            "detail": "Slopes, bumps and mud"
+          },
+          {
+            "date": "31 Dec",
+            "title": "Public video",
+            "detail": "Gen 3 football match",
+            "active": true
+          }
+        ]
+      },
+      "sfx": "whoosh",
+      "broll_query": "outdoor football pitch",
+      "voice_style": "Clear and steady.",
+      "footage_clip": {
+        "source_file": "videoplayback.mp4",
+        "start_sec": 7,
+        "end_sec": 10.5,
+        "display_mode": "spotlight_card",
+        "muted": true,
+        "source_label": "Footage: Tesla",
+        "callout_label": "OPTIMUS A vs B",
+        "crop_focus": "auto_track",
+        "license_note": "Short Tesla excerpt used with commentary"
+      }
+    },
+    {
+      "id": "body",
+      "type": "terminal_demo",
+      "duration_sec": 18,
+      "source_ids": [
+        "s1",
+        "s2"
+      ],
+      "narration": "Forget the goals. Watch the body. It runs, turns, stops and keeps the ball close. Tesla says it does this with its own cameras and onboard computer, mainly by seeing.",
+      "data": {
+        "eyebrow": "WHAT TESLA CLAIMS",
+        "headline": "Seeing, balancing, deciding",
+        "prompt_cmd": "optimus --claimed-setup",
+        "terminal_lines": [
+          "teleoperation: none",
+          "sensors: onboard, mainly vision",
+          "compute: onboard AI",
+          "independent test: none shown"
+        ],
+        "output_badge": "TESLA'S CLAIM",
+        "caveat": "Company demo, not an independent test"
+      },
+      "export_short": true,
+      "short_hook": "Forget the goals. Watch the body.",
+      "sfx": "ping",
+      "broll_query": "humanoid robot walking",
+      "voice_style": "Lean in, explain simply.",
+      "footage_clip": {
+        "source_file": "videoplayback.mp4",
+        "start_sec": 75,
+        "end_sec": 78.5,
+        "display_mode": "spotlight_card",
+        "muted": true,
+        "source_label": "Footage: Tesla",
+        "callout_label": "RUN AND TURN",
+        "crop_focus": "auto_track",
+        "license_note": "Short Tesla excerpt used with commentary"
+      }
+    },
+    {
+      "id": "work",
+      "type": "headline_zoom",
+      "duration_sec": 15,
+      "source_ids": [
+        "s1",
+        "s3"
+      ],
+      "narration": "Then it gets serious. Two robots carry a sofa. Another sorts groceries. Football gets your attention. Work is what Tesla wants to sell.",
+      "data": {
+        "eyebrow": "BEYOND FOOTBALL",
+        "publication": "TechPulse research notes",
+        "article_date": "31 December 2026",
+        "headline": "The football is not the point",
+        "excerpt": "The same reveal shows robots carrying a sofa and sorting groceries.",
+        "highlight_phrase": "carrying a sofa"
+      },
+      "export_short": true,
+      "short_hook": "The football is not the point",
+      "sfx": "whoosh",
+      "broll_query": "warehouse grocery sorting",
+      "voice_style": "Warmer, building interest."
+    },
+    {
+      "id": "catch",
+      "type": "big_stat",
+      "duration_sec": 22,
+      "source_ids": [
+        "s1"
+      ],
+      "narration": "Now, the catch. This video is edited, and we don't know how many tries each scene took. Some shots show older robots. And there's no battery life, no weight, no price and no delivery date.",
+      "data": {
+        "eyebrow": "THE CATCH",
+        "headline": "What we were not told",
+        "stat_value": 0,
+        "stat_label": "prices announced in the video",
+        "subline": "No battery life, weight or delivery date",
+        "caveat": "Edited video; number of takes not given"
+      },
+      "export_short": true,
+      "short_hook": "What Tesla didn't tell you",
+      "sfx": "riser",
+      "broll_query": "video editing timeline",
+      "voice_style": "Lower, serious, slow down.",
+      "footage_clip": {
+        "source_file": "videoplayback.mp4",
+        "start_sec": 27,
+        "end_sec": 30.5,
+        "display_mode": "spotlight_card",
+        "muted": true,
+        "source_label": "Footage: Tesla",
+        "callout_label": "COMPANY VIDEO",
+        "crop_focus": "auto_track",
+        "license_note": "Short Tesla excerpt used with commentary"
+      }
+    },
+    {
+      "id": "cost",
+      "type": "bench_race",
+      "duration_sec": 30,
+      "source_ids": [
+        "s4"
+      ],
+      "narration": "Time for the Factory Cost-Per-Hour Test. Musk has talked about twenty to thirty thousand dollars at large scale. Say the robot lasts two years and works sixteen hours a day. That's under three dollars an hour. But this is my estimate. It leaves out repairs, power and software.",
+      "data": {
+        "eyebrow": "COST-PER-HOUR TEST",
+        "headline": "My estimate, not Tesla's",
+        "subline": "Purchase price only, 2-year life",
+        "rows": [
+          {
+            "label": "$20k, 16 h/day",
+            "value": 1.71,
+            "max_value": 6,
+            "unit": "$/h"
+          },
+          {
+            "label": "$30k, 16 h/day",
+            "value": 2.57,
+            "max_value": 6,
+            "unit": "$/h",
+            "highlight": true
+          },
+          {
+            "label": "$20k, 8 h/day",
+            "value": 3.42,
+            "max_value": 6,
+            "unit": "$/h"
+          },
+          {
+            "label": "$30k, 8 h/day",
+            "value": 5.14,
+            "max_value": 6,
+            "unit": "$/h"
+          }
+        ],
+        "caveat": "Excludes power, repairs and software"
+      },
+      "export_short": true,
+      "short_hook": "Under $3 an hour? My estimate",
+      "sfx": "ping",
+      "broll_query": "factory production line",
+      "voice_style": "Confident, clear on the numbers."
+    },
+    {
+      "id": "take",
+      "type": "tweet_card",
+      "duration_sec": 18,
+      "source_ids": [
+        "s1",
+        "s2"
+      ],
+      "narration": "My take. The movement is impressive, if Tesla's claim holds. But football isn't a job. Show me one full work shift with no cuts. Then I'm convinced.",
+      "data": {
+        "eyebrow": "MY HONEST TAKE",
+        "headline": "Show me a full shift",
+        "display_name": "TechPulse Studio",
+        "handle": "@techpulse",
+        "verified": false,
+        "post_date": "1 January 2027",
+        "quote": "Football is not a job. Show one full work shift with no cuts.",
+        "highlight_words": "full work shift"
+      },
+      "sfx": "impact",
+      "broll_query": "factory worker shift",
+      "voice_style": "Personal and honest.",
+      "footage_clip": {
+        "source_file": "videoplayback.mp4",
+        "start_sec": 107,
+        "end_sec": 110.5,
+        "display_mode": "spotlight_card",
+        "muted": true,
+        "source_label": "Footage: Tesla",
+        "callout_label": "IMPRESSIVE, BUT A JOB?",
+        "crop_focus": "auto_track",
+        "license_note": "Short Tesla excerpt used with commentary"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "chapter_bumper",
+      "duration_sec": 6,
+      "source_ids": [],
+      "narration": "So, what job would you give this robot first? Tell me below.",
+      "data": {
+        "chapter_number": "08",
+        "eyebrow": "YOUR TURN",
+        "headline": "Would you hire it?",
+        "subline": "Tell me the first job"
+      },
+      "sfx": "whoosh",
+      "voice_style": "Friendly, inviting."
+    }
+  ]
+}

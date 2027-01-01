@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://techpulse-studio.local/schemas/episode.schema.json",
+  "title": "TechPulse Studio Episode",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "slug",
+    "topic",
+    "format",
+    "accent",
+    "sources",
+    "packaging",
+    "scenes"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-_]{2,64}$" },
+    "title": { "type": "string", "minLength": 5, "maxLength": 120 },
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,64}$" },
+    "topic": { "type": "string", "minLength": 3, "maxLength": 80 },
+    "format": { "type": "string", "enum": ["short", "long"] },
+    "accent": { "type": "string", "enum": ["cyan", "red", "amber", "violet"] },
+    "backdrop_theme": {
+      "type": "string",
+      "enum": ["auto", "studio", "space", "ai", "finance", "nature"]
+    },
+    "style_blueprint": {
+      "type": "string",
+      "enum": ["ai_grid_farzad", "head_to_head", "deep_explainer", "post_mortem"]
+    },
+    "voice_mode": {
+      "type": "string",
+      "enum": ["human_only", "hybrid_intro_outro", "synthetic_disclosed"]
+    },
+    "signature_test": { "type": "string", "maxLength": 120 },
+    "creator_pov": { "type": "string", "maxLength": 500 },
+    "community_prompt": { "type": "string", "maxLength": 240 },
+    "is_demo": { "type": "boolean" },
+    "target_audience": { "type": "string" },
+    "open_loop": { "type": "string" },
+    "payoff_scene_id": { "type": "string" },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "publisher", "url", "published_at"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{2,32}$" },
+          "label": { "type": "string", "minLength": 3 },
+          "publisher": { "type": "string", "minLength": 2 },
+          "url": { "type": "string", "pattern": "^https?://" },
+          "published_at": { "type": "string", "minLength": 4 }
+        }
+      }
+    },
+    "packaging": {
+      "type": "object",
+      "required": [
+        "title_options",
+        "thumbnail_text",
+        "description",
+        "tags",
+        "ai_disclosure_note"
+      ],
+      "properties": {
+        "title_options": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 5,
+          "items": { "type": "string", "minLength": 5, "maxLength": 100 }
+        },
+        "thumbnail_text": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "description": { "type": "string", "minLength": 20 },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "ai_disclosure_note": { "type": "string" }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "duration_sec", "source_ids", "narration", "data"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-_]{1,40}$" },
+          "type": {
+            "type": "string",
+            "enum": [
+              "hook_slam",
+              "vs_battle",
+              "big_stat",
+              "bench_race",
+              "headline_zoom",
+              "terminal_demo",
+              "tweet_card",
+              "evidence_pan",
+              "timeline_node",
+              "chapter_bumper"
+            ]
+          },
+          "duration_sec": { "type": "number", "minimum": 1.5, "maximum": 45 },
+          "chapter": { "type": "string" },
+          "export_short": { "type": "boolean" },
+          "short_hook": { "type": "string", "maxLength": 90 },
+          "voice_style": { "type": "string" },
+          "sfx": {
+            "type": "string",
+            "enum": ["none", "impact", "whoosh", "riser", "ping"]
+          },
+          "source_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "narration": { "type": "string", "minLength": 1 },
+          "hero_media": {
+            "type": "object",
+            "required": ["url", "kind"],
+            "properties": {
+              "url": { "type": "string", "pattern": "^(https?://|/|data:image/)" },
+              "kind": { "type": "string", "enum": ["image", "video"] },
+              "blend": { "type": "string", "enum": ["screen", "normal"] },
+              "alt": { "type": "string" }
+            }
+          },
+          "model_3d": {
+            "type": "string",
+            "enum": ["none", "starship_full", "raptor_cluster", "starship_reentry", "booster_catch", "ai_core"]
+          },
+          "footage_clip": {
+            "type": "object",
+            "required": ["source_file", "start_sec", "end_sec"],
+            "properties": {
+              "source_file": { "type": "string", "minLength": 1, "maxLength": 400 },
+              "start_sec": { "type": "number", "minimum": 0 },
+              "end_sec": { "type": "number", "minimum": 0.5 },
+              "display_mode": {
+                "type": "string",
+                "enum": ["spotlight_card", "split_compare", "punch_cutaway", "backdrop_scrim"]
+              },
+              "muted": { "type": "boolean" },
+              "source_label": { "type": "string", "maxLength": 120 },
+              "callout_label": { "type": "string", "maxLength": 80 },
+              "crop_focus": {
+                "type": "string",
+                "enum": ["auto_track", "center", "left", "right", "top"]
+              },
+              "cut_at_pct": { "type": "number", "minimum": 0, "maximum": 85 },
+              "license_note": { "type": "string", "maxLength": 120 }
+            }
+          },
+          "broll_query": { "type": "string", "maxLength": 120 },
+          "backdrop_theme": {
+            "type": "string",
+            "enum": ["auto", "studio", "space", "ai", "finance", "nature"]
+          },
+          "media_kind": { "type": "string", "enum": ["auto", "photo", "video"] },
+          "data": {
+            "type": "object",
+            "required": ["headline"],
+            "properties": {
+              "eyebrow": { "type": "string" },
+              "headline": { "type": "string", "minLength": 2 },
+              "subline": { "type": "string" },
+              "stakes": { "type": "string" },
+              "verdict": { "type": "string" },
+              "caveat": { "type": "string" },
+              "left": {
+                "type": "object",
+                "required": ["name", "subtitle", "metric_label", "value", "max_value", "unit"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "subtitle": { "type": "string" },
+                  "metric_label": { "type": "string" },
+                  "value": { "type": "number" },
+                  "max_value": { "type": "number" },
+                  "unit": { "type": "string" },
+                  "winner": { "type": "boolean" }
+                }
+              },
+              "right": {
+                "type": "object",
+                "required": ["name", "subtitle", "metric_label", "value", "max_value", "unit"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "subtitle": { "type": "string" },
+                  "metric_label": { "type": "string" },
+                  "value": { "type": "number" },
+                  "max_value": { "type": "number" },
+                  "unit": { "type": "string" },
+                  "winner": { "type": "boolean" }
+                }
+              },
+              "stat_value": { "type": "number" },
+              "stat_prefix": { "type": "string" },
+              "stat_suffix": { "type": "string" },
+              "stat_decimals": { "type": "integer" },
+              "stat_label": { "type": "string" },
+              "delta": { "type": "string" },
+              "ring_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["label", "value", "max_value", "unit"],
+                  "properties": {
+                    "label": { "type": "string" },
+                    "value": { "type": "number" },
+                    "max_value": { "type": "number" },
+                    "unit": { "type": "string" },
+                    "highlight": { "type": "boolean" },
+                    "note": { "type": "string" }
+                  }
+                }
+              },
+              "publication": { "type": "string" },
+              "article_date": { "type": "string" },
+              "highlight_phrase": { "type": "string" },
+              "excerpt": { "type": "string" },
+              "prompt_cmd": { "type": "string" },
+              "terminal_lines": { "type": "array", "items": { "type": "string" } },
+              "output_badge": { "type": "string" },
+              "handle": { "type": "string" },
+              "display_name": { "type": "string" },
+              "verified": { "type": "boolean" },
+              "post_date": { "type": "string" },
+              "quote": { "type": "string" },
+              "highlight_words": { "type": "string" },
+              "image_url": { "type": "string" },
+              "image_caption": { "type": "string" },
+              "callout_x": { "type": "number", "minimum": 0, "maximum": 100 },
+              "callout_y": { "type": "number", "minimum": 0, "maximum": 100 },
+              "callout_label": { "type": "string" },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["date", "title", "detail"],
+                  "properties": {
+                    "date": { "type": "string" },
+                    "title": { "type": "string" },
+                    "detail": { "type": "string" },
+                    "active": { "type": "boolean" }
+                  }
+                }
+              },
+              "chapter_number": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

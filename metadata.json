@@ -1,0 +1,6 @@
+{
+  "name": "TechPulse Studio",
+  "description": "Faceless YouTube Tech, AI, Tesla, and SpaceX video studio with a live deterministic cinema previewer and parallel GitHub Actions + HyperFrames cloud MP4 render pipeline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
