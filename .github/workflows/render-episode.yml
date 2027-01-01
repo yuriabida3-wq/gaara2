@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       episode_id:
-        description: 'Episode folder name (optimus-gen3-football, optimus-vs-figure03, claude-fable-52-review, starship-reusable, helium-vs-opus55, sample-ai-bench)'
+        description: 'Episode folder name (airplane-windows-story, tesla-optimus-v3-review, optimus-gen3-football, optimus-vs-figure03, starship-reusable, etc.)'
         required: true
-        default: 'optimus-gen3-football'
+        default: 'airplane-windows-story'
       mode:
         description: 'preview (fast 24fps draft) or render (full 1080p MP4)'
         type: choice
@@ -59,18 +59,18 @@ on:
         default: ''
         type: string
       tts_engine:
-        description: 'Voice engine (auto tries Gemini -> Kokoro -> Edge; kokoro is 100% free & offline; edge is fast)'
+        description: 'Voice engine (kokoro = most natural free offline voice with emotion & pauses; edge = fast; auto = Gemini -> Kokoro -> Edge)'
         type: choice
         options:
-          - auto
           - kokoro
+          - auto
           - edge
           - gemini
-        default: 'auto'
+        default: 'kokoro'
       edge_tts_rate:
-        description: 'Edge-TTS speaking pace (e.g. +4%, +8%, +0%)'
+        description: 'Edge-TTS base speaking pace (emotion cues auto-adjust per scene)'
         required: false
-        default: '+4%'
+        default: '+2%'
         type: string
       visual_engine:
         description: 'Visual style engine (auto follows episode.json theme; stickman/whiteboard/kinetic use zero-API animations)'

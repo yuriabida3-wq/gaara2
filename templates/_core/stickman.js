@@ -554,17 +554,370 @@
     });
   }
 
+  function drawStoryDiagram(ctx, diagram, cx, cy, w, h, t, beatP, theme, fontFam) {
+    const ink = theme.text;
+    const red = theme.accent || '#DC2626';
+    const teal = theme.accent2 || '#0F766E';
+    const surface = theme.surface || '#EFEAE0';
+    const s = Math.min(w / 560, h / 320);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(s, s);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (diagram === 'plane_fly') {
+      // Soft moving clouds
+      ctx.fillStyle = hexToRgba(ink, theme.mode === 'dark' ? 0.08 : 0.06);
+      const drift = (t * 28) % 520;
+      for (let i = 0; i < 3; i++) {
+        const bx = ((i * 210 - drift + 780) % 620) - 310;
+        const by = -90 + i * 78;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 54, 18, 0, 0, Math.PI * 2);
+        ctx.ellipse(bx - 22, by - 8, 28, 15, 0, 0, Math.PI * 2);
+        ctx.ellipse(bx + 24, by - 5, 24, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Dashed flight path
+      ctx.setLineDash([12, 12]);
+      ctx.strokeStyle = hexToRgba(teal, 0.55);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-250, 48);
+      ctx.quadraticCurveTo(-40, 18, 240, -18);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Sleek drawn jetliner bobbing gently
+      const bob = Math.sin(t * 2.4) * 6;
+      ctx.save();
+      ctx.translate(10, -8 + bob);
+      ctx.rotate(-0.06);
+      ctx.fillStyle = theme.bg;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 7;
+      // Fuselage
+      ctx.beginPath();
+      ctx.moveTo(-165, 6);
+      ctx.quadraticCurveTo(-150, -34, -95, -34);
+      ctx.lineTo(105, -30);
+      ctx.quadraticCurveTo(178, -22, 195, 10);
+      ctx.quadraticCurveTo(170, 32, 110, 32);
+      ctx.lineTo(-105, 32);
+      ctx.quadraticCurveTo(-155, 30, -165, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Tail fin
+      ctx.beginPath();
+      ctx.moveTo(-108, -32);
+      ctx.lineTo(-162, -104);
+      ctx.lineTo(-124, -104);
+      ctx.lineTo(-68, -32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Wing
+      ctx.fillStyle = surface;
+      ctx.beginPath();
+      ctx.moveTo(-18, 10);
+      ctx.lineTo(-78, 72);
+      ctx.lineTo(-36, 72);
+      ctx.lineTo(54, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Square cabin windows flashing subtly
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = beatP > 0.3 ? hexToRgba(red, 0.28 + 0.35 * Math.sin(t * 6)) : hexToRgba(teal, 0.3);
+        ctx.strokeStyle = beatP > 0.3 ? red : ink;
+        ctx.lineWidth = 3.5;
+        ctx.fillRect(-52 + i * 38, -14, 18, 22);
+        ctx.strokeRect(-52 + i * 38, -14, 18, 22);
+      }
+      // Outward cabin pressure pulse arrows
+      if (beatP > 0.05) {
+        const pulse = 10 + Math.sin(t * 5) * 6;
+        sketchArrow(ctx, 22, -46, 22, -96 - pulse, beatP, red, 5);
+        sketchArrow(ctx, 18, 46, 18, 96 + pulse, beatP, red, 5);
+      }
+      ctx.restore();
+    } else if (diagram === 'window_square') {
+      // Big square window with outward stress arrows and jagged crack exploding from sharp corner!
+      const hw = 108, hh = 118;
+      ctx.fillStyle = hexToRgba(teal, 0.14);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.rect(-hw, -hh, hw * 2, hh * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner glass reflection
+      ctx.strokeStyle = hexToRgba(teal, 0.38);
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-66, -78); ctx.lineTo(-28, -32);
+      ctx.moveTo(-42, -82); ctx.lineTo(14, -18);
+      ctx.stroke();
+
+      // Four pressure arrows pushing outward into sharp corners
+      const arrowP = smooth(t / 0.55);
+      const pulse = Math.sin(t * 5.2) * 5;
+      sketchArrow(ctx, -hw - 14, -hh - 14, -hw - 76 - pulse, -hh - 76 - pulse, arrowP, red, 6);
+      sketchArrow(ctx, hw + 14, -hh - 14, hw + 76 + pulse, -hh - 76 - pulse, arrowP, red, 6);
+      sketchArrow(ctx, -hw - 14, hh + 14, -hw - 76 - pulse, hh + 76 + pulse, arrowP, red, 6);
+      sketchArrow(ctx, hw + 14, hh + 14, hw + 76 + pulse, hh + 76 + pulse, arrowP, red, 6);
+
+      // Sharp corner hotspot glow
+      const hotAlpha = clamp01(beatP) * (0.55 + 0.35 * Math.sin(t * 7));
+      ctx.fillStyle = hexToRgba(red, hotAlpha * 0.45);
+      ctx.beginPath(); ctx.arc(hw, -hh, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-hw, -hh, 24, 0, Math.PI * 2); ctx.fill();
+
+      // Jagged growing crack from top-right 90-degree corner (angled off the arrow line!)
+      if (beatP > 0.05) {
+        ctx.strokeStyle = red;
+        ctx.lineWidth = 7;
+        const pts = [[hw, -hh], [hw + 32, -hh - 6], [hw + 54, -hh - 30], [hw + 92, -hh - 26], [hw + 116, -hh - 52]];
+        const segs = (pts.length - 1) * clamp01(beatP);
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const sp = clamp01(segs - i);
+          if (sp <= 0) break;
+          ctx.lineTo(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * sp, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * sp);
+        }
+        ctx.stroke();
+
+        // Secondary crack bottom-left angled clearly below the arrow
+        sketchLine(ctx, -hw, hh, -hw - 16, hh + 42, beatP, red, 5);
+        sketchLine(ctx, -hw - 16, hh + 42, -hw - 42, hh + 68, beatP, red, 4);
+      }
+
+      // 90° angle label (minimal!)
+      ctx.fillStyle = red;
+      ctx.font = `700 28px ${fontFam}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('90°', hw - 64, -hh + 42);
+    } else if (diagram === 'window_round') {
+      // Smooth rounded oval window with curved teal stress flow lines going cleanly around!
+      const rw = 104, rh = 128;
+      ctx.fillStyle = hexToRgba(teal, 0.14);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.roundRect(-rw, -rh, rw * 2, rh * 2, 86);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner window frame highlight
+      ctx.strokeStyle = hexToRgba(teal, 0.45);
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(-rw + 18, -rh + 18, (rw - 18) * 2, (rh - 18) * 2, 70);
+      ctx.stroke();
+
+      // Smooth flowing stress curves around both sides (animated dashes!)
+      const flowOff = -(t * 48) % 28;
+      ctx.save();
+      ctx.strokeStyle = teal;
+      ctx.lineWidth = 5.5;
+      ctx.setLineDash([14, 14]);
+      ctx.lineDashOffset = flowOff;
+      for (let side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(side * (rw + 74), -rh - 42);
+        ctx.bezierCurveTo(side * (rw + 52), -60, side * (rw + 52), 60, side * (rw + 74), rh + 42);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(side * (rw + 112), -rh - 42);
+        ctx.bezierCurveTo(side * (rw + 92), -60, side * (rw + 92), 60, side * (rw + 112), rh + 42);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Checkmark pops in on beat
+      if (beatP > 0.05) {
+        const ck = easeOutBack(beatP);
+        ctx.save();
+        ctx.scale(ck, ck);
+        ctx.strokeStyle = teal;
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(-42, 6);
+        ctx.lineTo(-10, 42);
+        ctx.lineTo(52, -34);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (diagram === 'water_tank') {
+      // Industrial cutaway steel test tank with animated rippling water & submerged fuselage!
+      ctx.fillStyle = hexToRgba(teal, 0.16);
+      ctx.fillRect(-200, -56, 400, 178);
+
+      // Rippling top water wave
+      ctx.strokeStyle = teal;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      for (let wx = -200; wx <= 200; wx += 10) {
+        const wy = -56 + Math.sin(wx * 0.05 + t * 5) * 6;
+        if (wx === -200) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+      }
+      ctx.stroke();
+
+      // Submerged jet tube cross-section
+      ctx.fillStyle = theme.bg;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.roundRect(-142, -16, 284, 96, 48);
+      ctx.fill();
+      ctx.stroke();
+
+      // 3 square windows inside tube
+      for (let i = 0; i < 3; i++) {
+        ctx.strokeStyle = i === 1 && beatP > 0.2 ? red : ink;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-78 + i * 64, 14, 30, 34);
+      }
+
+      // Outer tank steel walls (open top)
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(-202, -98); ctx.lineTo(-202, 122); ctx.lineTo(202, 122); ctx.lineTo(202, -98);
+      ctx.stroke();
+
+      // Pressure gauge mounted cleanly above top right with short stem
+      const gx = 152, gy = -126, gr = 38;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(gx, -56); ctx.lineTo(gx, gy + gr); ctx.stroke();
+      ctx.fillStyle = theme.bg;
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Tiny dial ticks
+      ctx.strokeStyle = hexToRgba(ink, 0.35);
+      ctx.lineWidth = 3;
+      for (let a = -0.8; a <= 0.8; a += 0.4) {
+        const ang = -Math.PI / 2 + a * Math.PI * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(gx + Math.cos(ang) * (gr - 11), gy + Math.sin(ang) * (gr - 11));
+        ctx.lineTo(gx + Math.cos(ang) * (gr - 4), gy + Math.sin(ang) * (gr - 4));
+        ctx.stroke();
+      }
+      const needleAng = -Math.PI * 0.8 + clamp01(smooth(t / 1.4)) * Math.PI * 1.45;
+      ctx.strokeStyle = red;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(needleAng) * 26, gy + Math.sin(needleAng) * 26); ctx.stroke();
+      ctx.fillStyle = ink;
+      ctx.beginPath(); ctx.arc(gx, gy, 5, 0, Math.PI * 2); ctx.fill();
+
+      // Crack burst bubbles when gauge hits red!
+      if (beatP > 0.15) {
+        ctx.strokeStyle = red;
+        ctx.lineWidth = 6;
+        sketchLine(ctx, 2, 14, 24, -40, beatP, red, 6);
+        sketchLine(ctx, -4, 48, -32, 92, beatP, red, 5);
+        for (let b = 0; b < 6; b++) {
+          const by = 4 - ((t * 58 + b * 24) % 90);
+          const bx = -12 + Math.sin(t * 6 + b) * 22 + b * 6;
+          ctx.beginPath();
+          ctx.strokeStyle = hexToRgba(teal, 0.75);
+          ctx.lineWidth = 3;
+          ctx.arc(bx, by, 5 + (b % 3) * 3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    } else if (diagram === 'stress_compare') {
+      // Pure visual side-by-side: SQUARE (red X + crack) VS ROUND (teal check + smooth flow)
+      // Left: Square
+      ctx.save();
+      ctx.translate(-145, 0);
+      ctx.fillStyle = hexToRgba(red, 0.08);
+      ctx.strokeStyle = red;
+      ctx.lineWidth = 9;
+      ctx.strokeRect(-72, -82, 144, 164);
+      ctx.fillRect(-72, -82, 144, 164);
+      sketchLine(ctx, 72, -82, 108, -118, beatP, red, 6);
+      sketchLine(ctx, -72, 82, -108, 114, beatP, red, 6);
+      ctx.strokeStyle = red;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(-26, -26); ctx.lineTo(26, 26);
+      ctx.moveTo(26, -26); ctx.lineTo(-26, 26);
+      ctx.stroke();
+      ctx.restore();
+
+      // Divider arrow
+      sketchArrow(ctx, -38, 0, 38, 0, beatP, ink, 6);
+
+      // Right: Round
+      ctx.save();
+      ctx.translate(145, 0);
+      ctx.fillStyle = hexToRgba(teal, 0.1);
+      ctx.strokeStyle = teal;
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.roundRect(-72, -82, 144, 164, 62);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = teal;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(-28, 4); ctx.lineTo(-6, 28); ctx.lineTo(34, -24);
+      ctx.stroke();
+      ctx.restore();
+    } else if (diagram === 'comet_crashes') {
+      // Simple timeline arc with 1952 plane -> 1954 cracks!
+      ctx.strokeStyle = hexToRgba(ink, 0.35);
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-210, 60);
+      ctx.quadraticCurveTo(-50, -110, 110, -25);
+      ctx.stroke();
+
+      // Start dot 1952
+      ctx.fillStyle = teal;
+      ctx.beginPath(); ctx.arc(-210, 60, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ink; ctx.font = `700 28px ${fontFam}`; ctx.textAlign = 'center';
+      ctx.fillText('1952', -210, 108);
+
+      // Crash drops 1954
+      if (beatP > 0.05) {
+        for (let i = 0; i < 2; i++) {
+          const cx0 = 70 + i * 110;
+          const cy0 = -15 + i * 28;
+          sketchLine(ctx, cx0, cy0, cx0 + 28, cy0 + 82, beatP, red, 6);
+          ctx.strokeStyle = red; ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(cx0 + 12, cy0 + 68); ctx.lineTo(cx0 + 44, cy0 + 100);
+          ctx.moveTo(cx0 + 44, cy0 + 68); ctx.lineTo(cx0 + 12, cy0 + 100);
+          ctx.stroke();
+        }
+        ctx.fillStyle = red; ctx.font = `700 28px ${fontFam}`;
+        ctx.fillText('1954', 142, 128);
+      }
+    }
+
+    ctx.restore();
+  }
+
   function create(canvas, config) {
     const ctx = canvas.getContext('2d');
     const scene = config.scene || {};
     const theme = config.theme || {
       mode: 'light',
-      bg: '#FDFDFC',
-      surface: '#F2F0E8',
+      bg: '#FAF8F3',
+      surface: '#F0ECE2',
       text: '#1D2126',
       muted: '#5C636E',
-      accent: '#E64A33',
-      accent2: '#2A7B6F',
+      accent: '#DC2626',
+      accent2: '#0F766E',
       font_style: 'hand',
       visual_style: 'stickman_minimal',
     };
@@ -579,8 +932,14 @@
     const anchorT = findWordTime(words, sceneStart, scene.anchor_word, duration, 0.22);
     const icon = pickIcon(scene);
     const pose = pickPose(scene);
-    const headline = shortCue(scene.visual_cue || scene.data?.headline || '', isVertical ? 4 : 5);
-    const subCue = shortCue(scene.data?.caveat || scene.data?.stat_label || scene.data?.subline || '', 7);
+    const diagram = scene.diagram || '';
+    const isPureVisual = Boolean(diagram) || Boolean(scene.visual_only);
+    const headline = isPureVisual
+      ? shortCue(scene.visual_cue || '', 3)
+      : shortCue(scene.visual_cue || scene.data?.headline || '', isVertical ? 4 : 5);
+    const subCue = isPureVisual
+      ? ''
+      : shortCue(scene.data?.caveat || scene.data?.stat_label || scene.data?.subline || '', 7);
 
     // Unified 1280-wide design plane (uniform scale, zero stretching!)
     const DW = 1280;
@@ -597,53 +956,64 @@
 
       drawPaperBackdrop(ctx, DW, DH, theme, isWhiteboard);
 
-      // Minimal corner tag (subtle, unobtrusive)
-      const label = (scene.chapter || scene.data?.eyebrow || '').toUpperCase().slice(0, 28);
-      if (label) {
-        ctx.fillStyle = theme.muted || hexToRgba(theme.text, 0.55);
-        ctx.font = `700 ${isVertical ? 30 : 18}px ${fontFor('clean')}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillText(label, isVertical ? 76 : 64, isVertical ? 110 : 38);
-      }
-
       const enterP = smooth(clamped / 0.42);
-      const beatP = smooth((clamped - anchorT) / 0.5);
+      const beatP = smooth((clamped - anchorT) / 0.55);
       const headP = smooth(clamped / 0.48);
 
-      // Headline (1-4 spoken words — clean breathing space!)
-      ctx.save();
-      ctx.globalAlpha = headP;
-      ctx.fillStyle = theme.text;
-      const hSize = isVertical ? 96 : 68;
-      ctx.font = `700 ${hSize}px ${fontFam}`;
-      if (isVertical) {
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        const lines = wrapLines(ctx, headline.toUpperCase(), 1060, 2);
-        lines.forEach((ln, i) => {
-          ctx.fillText(ln, DW / 2, 260 + i * (hSize + 14));
-        });
-        const uw = Math.min(720, Math.max(240, ctx.measureText(lines[lines.length - 1] || '').width * 0.92));
-        sketchUnderline(ctx, DW / 2 - uw / 2, 260 + lines.length * (hSize + 14) + 8, uw, beatP, theme.accent);
-      } else {
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        const lines = wrapLines(ctx, headline.toUpperCase(), 700, 2);
-        lines.forEach((ln, i) => {
-          ctx.fillText(ln, 76, 108 + i * (hSize + 10));
-        });
-        const uw = Math.min(540, Math.max(180, ctx.measureText(lines[lines.length - 1] || '').width * 0.9));
-        sketchUnderline(ctx, 76, 108 + lines.length * (hSize + 10) + 6, uw, beatP, theme.accent);
+      // Minimal header (tiny stamp in pure visual mode — zero wall of text!)
+      if (!isPureVisual) {
+        const label = (scene.chapter || scene.data?.eyebrow || '').toUpperCase().slice(0, 28);
+        if (label) {
+          ctx.fillStyle = theme.muted || hexToRgba(theme.text, 0.55);
+          ctx.font = `700 ${isVertical ? 30 : 18}px ${fontFor('clean')}`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(label, isVertical ? 76 : 64, isVertical ? 110 : 38);
+        }
       }
-      ctx.restore();
 
-      // Central animated diagram based on scene type
+      if (headline) {
+        ctx.save();
+        ctx.globalAlpha = headP;
+        ctx.fillStyle = theme.text;
+        const hSize = isPureVisual ? (isVertical ? 72 : 52) : (isVertical ? 96 : 68);
+        ctx.font = `700 ${hSize}px ${fontFam}`;
+        if (isVertical) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          const lines = wrapLines(ctx, headline.toUpperCase(), 1060, 2);
+          const hy = isPureVisual ? 220 : 260;
+          lines.forEach((ln, i) => {
+            ctx.fillText(ln, DW / 2, hy + i * (hSize + 14));
+          });
+          const uw = Math.min(620, Math.max(200, ctx.measureText(lines[lines.length - 1] || '').width * 0.92));
+          sketchUnderline(ctx, DW / 2 - uw / 2, hy + lines.length * (hSize + 14) + 8, uw, beatP, theme.accent);
+        } else {
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          const lines = wrapLines(ctx, headline.toUpperCase(), 720, 2);
+          const hy = isPureVisual ? 62 : 108;
+          lines.forEach((ln, i) => {
+            ctx.fillText(ln, 76, hy + i * (hSize + 10));
+          });
+          const uw = Math.min(480, Math.max(150, ctx.measureText(lines[lines.length - 1] || '').width * 0.9));
+          sketchUnderline(ctx, 76, hy + lines.length * (hSize + 10) + 6, uw, beatP, theme.accent);
+        }
+        ctx.restore();
+      }
+
+      // Central animated diagram based on custom story diagram OR scene type
       const bodyX = isVertical ? 100 : 76;
       const bodyY = isVertical ? 620 : 304;
       const bodyW = isVertical ? 1080 : 690;
 
-      if (scene.type === 'bench_race' && scene.data?.rows?.length) {
+      if (diagram) {
+        const dCx = isVertical ? DW / 2 : 465;
+        const dCy = isVertical ? 880 : 395;
+        const dW = isVertical ? 1040 : 740;
+        const dH = isVertical ? 680 : 410;
+        drawStoryDiagram(ctx, diagram, dCx, dCy, dW, dH, clamped, beatP, theme, fontFam);
+      } else if (scene.type === 'bench_race' && scene.data?.rows?.length) {
         drawMinimalBars(ctx, scene.data.rows, bodyX, bodyY, bodyW, isVertical ? 460 : 244, clamped, Math.min(0.65, anchorT * 0.6), theme, fontFam);
       } else if (scene.type === 'big_stat' && scene.data?.stat_value !== undefined) {
         const val = Number(scene.data.stat_value || 0);
@@ -730,15 +1100,15 @@
         });
       } else {
         // Clean hero icon + animated connector arrow anchored to anchor_word
-        const ix = isVertical ? DW / 2 : 310;
-        const iy = isVertical ? 840 : 426;
-        drawIcon(ctx, icon, ix, iy, isVertical ? 240 : 172, Math.max(beatP, smooth(clamped / 0.55)), theme);
+        const ix = isVertical ? DW / 2 : 340;
+        const iy = isVertical ? 860 : 410;
+        drawIcon(ctx, icon, ix, iy, isVertical ? 260 : 196, Math.max(beatP, smooth(clamped / 0.55)), theme);
         if (!isVertical && !isKinetic) {
-          sketchArrow(ctx, 455, 428, 775, 412, beatP, theme.accent, 6);
+          sketchArrow(ctx, 495, 412, 785, 396, beatP, theme.accent, 6);
         }
       }
 
-      // Single short supporting cue (never a paragraph!)
+      // Single short supporting cue (hidden in pure visual storytelling mode!)
       if (subCue) {
         const subP = smooth((clamped - Math.max(0.28, anchorT)) / 0.42);
         ctx.save();
@@ -753,9 +1123,9 @@
       // Expressive animated stickman character (hidden in pure kinetic mode)
       if (!isKinetic) {
         if (isVertical) {
-          drawStickman(ctx, DW / 2, 1540, 1.55, clamped, pose, theme, enterP);
+          drawStickman(ctx, DW / 2, isPureVisual ? 1560 : 1540, isPureVisual ? 1.72 : 1.55, clamped, pose, theme, enterP);
         } else {
-          drawStickman(ctx, 985, 365, 1.24, clamped, pose, theme, enterP);
+          drawStickman(ctx, 995, 368, 1.32, clamped, pose, theme, enterP);
         }
       } else {
         // Minimal kinetic side accent icon

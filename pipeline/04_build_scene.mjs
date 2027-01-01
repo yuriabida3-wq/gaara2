@@ -932,6 +932,8 @@ function main() {
           visual_cue: scene.visual_cue,
           anchor_word: scene.anchor_word,
           icon: scene.icon,
+          diagram: scene.diagram || '',
+          visual_only: Boolean(scene.visual_only),
           data: scene.data || {},
         },
       }
