@@ -7,6 +7,7 @@
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { sanitizeJsonText } from './01_validate.mjs';
 
 function parseArgs(argv) {
   const out = {};
@@ -38,7 +39,13 @@ function main() {
     process.exit(1);
   }
 
-  const episode = JSON.parse(fs.readFileSync(path.resolve(args.episode), 'utf-8'));
+  const rawEp = fs.readFileSync(path.resolve(args.episode), 'utf-8');
+  let episode;
+  try {
+    episode = JSON.parse(rawEp);
+  } catch {
+    episode = JSON.parse(sanitizeJsonText(rawEp).text);
+  }
   const audioDir = path.resolve(args.audio);
   const chunksDir = path.resolve(args.chunks);
   const outDir = path.resolve(args.out);

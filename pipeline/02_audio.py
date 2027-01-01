@@ -268,6 +268,38 @@ def generate_sfx(sfx_dir: Path):
             "volume=0.35,aformat=sample_rates=48000:channel_layouts=stereo",
             str(sfx_dir / "ping.wav"),
         ],
+        "pop": [
+            "ffmpeg", "-y", "-f", "lavfi",
+            "-i", "aevalsrc=0.4*sin(2*PI*(320+480*(1-t/0.12))*t):s=48000:d=0.12",
+            "-af",
+            "afade=t=in:ss=0:d=0.003,afade=t=out:st=0.02:d=0.10,"
+            "volume=0.55,aformat=sample_rates=48000:channel_layouts=stereo",
+            str(sfx_dir / "pop.wav"),
+        ],
+        "tick": [
+            "ffmpeg", "-y", "-f", "lavfi",
+            "-i", "sine=frequency=2100:duration=0.055",
+            "-af",
+            "afade=t=in:ss=0:d=0.002,afade=t=out:st=0.008:d=0.047,"
+            "volume=0.38,aformat=sample_rates=48000:channel_layouts=stereo",
+            str(sfx_dir / "tick.wav"),
+        ],
+        "paper": [
+            "ffmpeg", "-y", "-f", "lavfi",
+            "-i", "anoisesrc=color=white:duration=0.28:amplitude=0.28",
+            "-af",
+            "highpass=f=1800,lowpass=f=5200,afade=t=in:ss=0:d=0.03,afade=t=out:st=0.10:d=0.18,"
+            "volume=0.48,aformat=sample_rates=48000:channel_layouts=stereo",
+            str(sfx_dir / "paper.wav"),
+        ],
+        "chime": [
+            "ffmpeg", "-y", "-f", "lavfi",
+            "-i", "aevalsrc=0.25*sin(2*PI*880*t)+0.18*sin(2*PI*1320*t):s=48000:d=0.55",
+            "-af",
+            "afade=t=in:ss=0:d=0.008,afade=t=out:st=0.08:d=0.47,"
+            "volume=0.42,aformat=sample_rates=48000:channel_layouts=stereo",
+            str(sfx_dir / "chime.wav"),
+        ],
     }
     for name, cmd in specs.items():
         target = sfx_dir / f"{name}.wav"
@@ -823,7 +855,20 @@ process.stdout.write(JSON.stringify(meta));
         ep_id = input_path.parent.name if input_path.parent.name != "episodes" else input_path.stem
         out = subprocess.check_output(["node", "-e", node_script, str(input_path), ep_id], text=True)
         return json.loads(out)
-    return json.loads(raw)
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        cleaner = (
+            "import fs from 'fs'; "
+            "import { sanitizeJsonText } from './pipeline/01_validate.mjs'; "
+            "const { text } = sanitizeJsonText(fs.readFileSync(process.argv[1], 'utf8')); "
+            "process.stdout.write(text);"
+        )
+        cleaned = subprocess.check_output(
+            ["node", "--input-type=module", "-e", cleaner, str(input_path)],
+            text=True,
+        )
+        return json.loads(cleaned)
 
 
 def compute_scene_duration(

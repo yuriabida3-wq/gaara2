@@ -10,6 +10,7 @@ import { LibraryView } from './components/views/LibraryView.tsx';
 import { StylesView } from './components/views/StylesView.tsx';
 import { ExportView } from './components/views/ExportView.tsx';
 import { GuideView } from './components/views/GuideView.tsx';
+import { extractHtmlReel } from './lib/htmlReel.ts';
 
 type ViewId = 'director' | 'timeline' | 'library' | 'styles' | 'export' | 'guide';
 
@@ -18,6 +19,7 @@ interface WorkspaceEpisodeMeta {
   title: string;
   format: string;
   sceneCount: number;
+  hasReel?: boolean;
 }
 
 const DEFAULT_EPISODE = parseStoryScript(STORY_SAMPLES[0].script).episode;
@@ -56,6 +58,12 @@ export default function App() {
     fetchLibrary();
   }, [fetchWorkspaceEpisodes, fetchLibrary]);
 
+  useEffect(() => {
+    if (activeView === 'director') {
+      fetchWorkspaceEpisodes();
+    }
+  }, [activeView, fetchWorkspaceEpisodes]);
+
   const handleLoadEpisode = (ep: Episode, rawScript?: string) => {
     const normalized = normalizeEpisode(ep);
     setEpisode(rawScript ? { ...normalized, storyscript_source: rawScript } : normalized);
@@ -73,6 +81,39 @@ export default function App() {
       if (epData?.episode) {
         const merged = reelData?.html ? { ...epData.episode, reel_html: reelData.html } : epData.episode;
         handleLoadEpisode(merged);
+        setActiveView('timeline');
+      } else if (reelData?.html) {
+        const extracted = extractHtmlReel(reelData.html);
+        const mappedScenes = extracted.scenes.length
+          ? extracted.scenes.map((sc, idx) => ({
+              id: sc.id || `scene_${idx + 1}`,
+              type: (idx === 0 ? 'hook_slam' : 'big_stat') as Episode['scenes'][number]['type'],
+              duration_sec: sc.duration || 4.5,
+              voice_style: sc.voice_style || 'clear natural human tone',
+              sfx: (idx === 0 ? 'impact' : 'whoosh') as Episode['scenes'][number]['sfx'],
+              source_ids: ['s1'],
+              narration: sc.narration || sc.headline || `Scene ${idx + 1}`,
+              data: { headline: sc.headline || extracted.title || id },
+            }))
+          : [
+              {
+                id: 'scene_1',
+                type: 'hook_slam' as const,
+                duration_sec: 5,
+                sfx: 'impact' as const,
+                source_ids: ['s1'],
+                narration: extracted.title || id,
+                data: { headline: extracted.title || id },
+              },
+            ];
+        handleLoadEpisode({
+          ...DEFAULT_EPISODE,
+          id,
+          slug: id,
+          title: extracted.title || id,
+          reel_html: reelData.html,
+          scenes: mappedScenes,
+        });
         setActiveView('timeline');
       }
     } catch {

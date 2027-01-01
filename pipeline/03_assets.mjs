@@ -23,6 +23,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { sanitizeJsonText } from './01_validate.mjs';
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_VIDEO_BYTES = 18 * 1024 * 1024;
@@ -624,7 +625,13 @@ async function main() {
     process.exit(1);
   }
 
-  const episode = JSON.parse(fs.readFileSync(path.resolve(args.episode), 'utf-8'));
+  const rawEp = fs.readFileSync(path.resolve(args.episode), 'utf-8');
+  let episode;
+  try {
+    episode = JSON.parse(rawEp);
+  } catch {
+    episode = JSON.parse(sanitizeJsonText(rawEp).text);
+  }
   const outDir = path.resolve(args.out);
   const cacheDir = args.cache ? path.resolve(args.cache) : path.resolve(process.cwd(), '.cache/media');
   const limit = Math.max(2, Math.min(8, Number(args.limit || 5)));

@@ -908,21 +908,50 @@ async function createApp() {
       const list = entries
         .filter((d) => d.isDirectory())
         .map((d) => {
-          const epPath = path.resolve(EPISODES_DIR, d.name, 'episode.json');
-          if (!epPath.startsWith(EPISODES_DIR + path.sep) || !fs.existsSync(epPath)) return null;
-          try {
-            const parsed = JSON.parse(fs.readFileSync(epPath, 'utf-8'));
-            return {
-              id: d.name,
-              title: parsed.title || d.name,
-              format: parsed.format || 'long',
-              accent: parsed.accent || 'cyan',
-              sceneCount: Array.isArray(parsed.scenes) ? parsed.scenes.length : 0,
-              is_demo: Boolean(parsed.is_demo),
-            };
-          } catch {
-            return null;
+          const epDir = path.resolve(EPISODES_DIR, d.name);
+          if (!epDir.startsWith(EPISODES_DIR + path.sep)) return null;
+          const epPath = path.join(epDir, 'episode.json');
+          const reelPath = path.join(epDir, 'reel.html');
+          const hasEp = fs.existsSync(epPath);
+          const hasReel = fs.existsSync(reelPath);
+          if (!hasEp && !hasReel) return null;
+          if (hasEp) {
+            try {
+              const parsed = JSON.parse(fs.readFileSync(epPath, 'utf-8'));
+              return {
+                id: d.name,
+                title: parsed.title || d.name,
+                format: parsed.format || 'long',
+                accent: parsed.accent || 'cyan',
+                sceneCount: Array.isArray(parsed.scenes) ? parsed.scenes.length : 0,
+                is_demo: Boolean(parsed.is_demo),
+                hasReel,
+              };
+            } catch {
+              if (!hasReel) return null;
+            }
           }
+          const reelRaw = fs.readFileSync(reelPath, 'utf-8');
+          const titleMatch = reelRaw.match(/<title>([^<]+)<\/title>/i);
+          const scenesMatch = reelRaw.match(/window\.SCENES\s*=\s*(\[[\s\S]*?\]);/);
+          let sceneCount = 0;
+          if (scenesMatch) {
+            try {
+              const parsedScenes = JSON.parse(scenesMatch[1]);
+              if (Array.isArray(parsedScenes)) sceneCount = parsedScenes.length;
+            } catch {
+              // ignore non-JSON JS array literal
+            }
+          }
+          return {
+            id: d.name,
+            title: titleMatch ? titleMatch[1].trim() : d.name,
+            format: 'short',
+            accent: 'amber',
+            sceneCount,
+            is_demo: false,
+            hasReel: true,
+          };
         })
         .filter(Boolean);
       return res.json({ episodes: list });

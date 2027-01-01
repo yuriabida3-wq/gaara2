@@ -580,4 +580,19 @@
         {
           "id": "close_caveat",
           "kind": "caveat",
-          "text": "“Understanding
+          "text": "“Understanding” is an analogy; the model computes statistical relationships, not human-like comprehension.",
+          "position": "bottom"
+        }
+      ],
+      "camera_motion": "static",
+      "transition_in": "fade",
+      "data": {
+        "eyebrow": "The Takeaway",
+        "headline": "The Loop Is the Magic",
+        "subline": "Tokens → Vectors → Attention → Layers → Probability",
+        "caveat": "“Understanding” is an analogy; the model computes statistical relationships, not human-like comprehension."
+      }
+    }
+  ]
+}
+

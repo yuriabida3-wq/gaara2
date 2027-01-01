@@ -447,6 +447,25 @@ export function compileEpisodeToHtmlReel(ep: Episode, aspect: AspectRatio = '16:
         });
       }
 
+      if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+          const rad = Math.min(Number(Array.isArray(r) ? r[0] : r) || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+          this.moveTo(x + rad, y);
+          this.arcTo(x + w, y, x + w, y + h, rad);
+          this.arcTo(x + w, y + h, x, y + h, rad);
+          this.arcTo(x, y + h, x, y, rad);
+          this.arcTo(x, y, x + w, y, rad);
+          this.closePath();
+          return this;
+        };
+      }
+      function fmtStatNum(rawTarget, prog) {
+        const num = Number(rawTarget) || 0;
+        if (Number.isInteger(num)) return Math.round(num * prog).toLocaleString();
+        const frac = (String(num).split('.')[1] || '').length;
+        const dec = Math.min(3, Math.max(1, frac));
+        return (num * prog).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      }
       function drawStickerChip(ctx, x, y, text, bg, fg, t, delay, angle) {
         if (!text) return;
         const p = clamp01((t - delay) / 0.42);
@@ -747,7 +766,7 @@ export function compileEpisodeToHtmlReel(ep: Episode, aspect: AspectRatio = '16:
           });
         } else if (active.stat) {
           const valProg = smooth((localT - 0.12) / 0.85);
-          const curVal = Math.round(Number(active.stat.value || 0) * valProg);
+          const curStr = fmtStatNum(active.stat.value || 0, valProg);
           ctx.fillStyle = cfg.surface;
           ctx.strokeStyle = 'rgba(255,255,255,0.12)';
           ctx.lineWidth = 2;
@@ -755,7 +774,7 @@ export function compileEpisodeToHtmlReel(ep: Episode, aspect: AspectRatio = '16:
           ctx.textAlign = 'center';
           ctx.fillStyle = cfg.accent;
           ctx.font = '900 ' + (isVert ? 104 : 112) + 'px "JetBrains Mono", monospace';
-          ctx.fillText((active.stat.prefix || '') + curVal.toLocaleString() + (active.stat.suffix || ''), cardX + cardW / 2, cardY + 128);
+          ctx.fillText((active.stat.prefix || '') + curStr + (active.stat.suffix || ''), cardX + cardW / 2, cardY + 128);
           if (active.stat.label) {
             ctx.fillStyle = cfg.muted;
             ctx.font = '700 28px "DM Sans", sans-serif';
@@ -781,7 +800,7 @@ export function compileEpisodeToHtmlReel(ep: Episode, aspect: AspectRatio = '16:
             ctx.textAlign = 'right';
             ctx.fillStyle = col;
             ctx.font = '800 28px "JetBrains Mono", monospace';
-            ctx.fillText(Math.round(Number(it.value || 0) * p) + (it.unit || ''), cardX + cardW - 32, ry);
+            ctx.fillText(fmtStatNum(it.value || 0, p) + (it.unit || ''), cardX + cardW - 32, ry);
             ctx.fillStyle = 'rgba(255,255,255,0.08)';
             ctx.beginPath(); ctx.roundRect(cardX + 32, ry + 16, barW, 24, 10); ctx.fill();
             ctx.fillStyle = col;

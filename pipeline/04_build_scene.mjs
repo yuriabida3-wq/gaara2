@@ -10,6 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { buildHybridSceneHtml } from './04_build_scene_hybrid.mjs';
+import { sanitizeJsonText } from './01_validate.mjs';
 
 const models3dPath = path.resolve(process.cwd(), 'templates/_core/models3d.js');
 const sandbox = { globalThis: {} };
@@ -675,7 +676,13 @@ function main() {
     process.exit(1);
   }
 
-  const episode = JSON.parse(fs.readFileSync(path.resolve(args.episode), 'utf-8'));
+  const rawEp = fs.readFileSync(path.resolve(args.episode), 'utf-8');
+  let episode;
+  try {
+    episode = JSON.parse(rawEp);
+  } catch {
+    episode = JSON.parse(sanitizeJsonText(rawEp).text);
+  }
   const timings =
     args.timings && fs.existsSync(path.resolve(args.timings))
       ? JSON.parse(fs.readFileSync(path.resolve(args.timings), 'utf-8'))

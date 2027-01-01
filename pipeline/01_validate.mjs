@@ -7,6 +7,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
 const ALLOWED_TYPES = new Set([
   'hook_slam',
@@ -384,4 +385,7 @@ function main() {
   console.log(`\nPASSED (${warnings.length} warning(s)).`);
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  main();
+}
+

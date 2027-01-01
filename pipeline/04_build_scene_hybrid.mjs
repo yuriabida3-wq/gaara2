@@ -72,6 +72,16 @@ function fmtNum(val, dec = 0) {
   return n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 
+function inferDec(val, explicitDec) {
+  if (explicitDec !== undefined && explicitDec !== null && explicitDec !== '') {
+    return Math.max(0, Math.min(4, Number(explicitDec) || 0));
+  }
+  const n = Math.abs(Number(val) || 0);
+  if (!Number.isFinite(n) || Number.isInteger(n)) return 0;
+  const frac = (String(n).split('.')[1] || '').length;
+  return Math.min(3, Math.max(1, frac));
+}
+
 function buildCaptions(text, duration, isVertical, timingEntry) {
   const words = [];
   if (Array.isArray(timingEntry?.words) && timingEntry.words.length > 0) {
@@ -270,9 +280,10 @@ function renderChartHtml(chart, sp, trigT) {
 
   if (chart.kind === 'counter') {
     const first = items[0];
+    const dec = inferDec(first.value, chart.decimals);
     return `<div class="tp-anim-pop" data-start="${trigT.toFixed(3)}" style="text-align:center;padding:48px;">
       ${chart.title ? `<div style="font-size:26px;font-family:JetBrains Mono,monospace;color:${sp.muted};text-transform:uppercase;letter-spacing:0.14em;margin-bottom:16px;">${esc(chart.title)}</div>` : ''}
-      <div class="tp-counter" data-start="${trigT.toFixed(3)}" data-target="${Number(first.value) || 0}" data-decimals="${chart.decimals || 0}" data-prefix="${esc(chart.prefix || '')}" data-suffix="${esc(chart.suffix || first.unit || '')}" style="font-size:140px;font-weight:800;line-height:1;font-family:JetBrains Mono,monospace;color:${sp.accent};">${esc(chart.prefix || '')}0${esc(chart.suffix || first.unit || '')}</div>
+      <div class="tp-counter" data-start="${trigT.toFixed(3)}" data-target="${Number(first.value) || 0}" data-decimals="${dec}" data-prefix="${esc(chart.prefix || '')}" data-suffix="${esc(chart.suffix || first.unit || '')}" style="font-size:140px;font-weight:800;line-height:1;font-family:JetBrains Mono,monospace;color:${sp.accent};">${esc(chart.prefix || '')}0${esc(chart.suffix || first.unit || '')}</div>
       ${chart.subtitle || first.note ? `<div style="font-size:32px;color:${sp.text};margin-top:20px;">${esc(chart.subtitle || first.note)}</div>` : ''}
     </div>`;
   }
@@ -341,7 +352,8 @@ function renderChartHtml(chart, sp, trigT) {
     const legend = items
       .map((it, idx) => {
         const c = it.color || (it.highlight ? sp.accent : PALETTE[idx % PALETTE.length]);
-        return `<div class="tp-anim-up" data-start="${(trigT + idx * 0.12).toFixed(3)}" style="display:flex;align-items:center;gap:14px;font-size:28px;margin-bottom:14px;"><span style="width:20px;height:20px;border-radius:5px;background:${c};"></span><span>${esc(it.label)}</span><strong style="margin-left:auto;font-family:JetBrains Mono,monospace;color:${c};">${fmtNum(it.value)}${esc(it.unit || chart.unit || '')}</strong></div>`;
+        const dec = inferDec(it.value, chart.decimals);
+        return `<div class="tp-anim-up" data-start="${(trigT + idx * 0.12).toFixed(3)}" style="display:flex;align-items:center;gap:14px;font-size:28px;margin-bottom:14px;"><span style="width:20px;height:20px;border-radius:5px;background:${c};"></span><span>${esc(it.label)}</span><strong style="margin-left:auto;font-family:JetBrains Mono,monospace;color:${c};">${fmtNum(it.value, dec)}${esc(it.unit || chart.unit || '')}</strong></div>`;
       })
       .join('');
     return `<div style="background:${sp.surface};border:1px solid ${sp.border};border-radius:20px;padding:42px;width:100%;display:flex;align-items:center;justify-content:center;gap:56px;">
@@ -369,7 +381,7 @@ function renderChartHtml(chart, sp, trigT) {
     const area = pts.length ? `${d} L ${pts[pts.length - 1].x.toFixed(1)} ${h - pad} L ${pts[0].x.toFixed(1)} ${h - pad} Z` : '';
     const lineLen = 1400;
     const dots = pts
-      .map((pt, idx) => `<g class="tp-anim-pop" data-start="${(trigT + 0.15 + idx * 0.16).toFixed(3)}"><circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="8" fill="${sp.accent}" stroke="${sp.surface}" stroke-width="3" /><text x="${pt.x.toFixed(1)}" y="${(pt.y - 16).toFixed(1)}" text-anchor="middle" fill="${sp.text}" font-size="20" font-weight="700" font-family="JetBrains Mono,monospace">${fmtNum(pt.value)}${esc(chart.unit || '')}</text><text x="${pt.x.toFixed(1)}" y="${h - 16}" text-anchor="middle" fill="${sp.muted}" font-size="20">${esc(pt.label)}</text></g>`)
+      .map((pt, idx) => `<g class="tp-anim-pop" data-start="${(trigT + 0.15 + idx * 0.16).toFixed(3)}"><circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="8" fill="${sp.accent}" stroke="${sp.surface}" stroke-width="3" /><text x="${pt.x.toFixed(1)}" y="${(pt.y - 16).toFixed(1)}" text-anchor="middle" fill="${sp.text}" font-size="20" font-weight="700" font-family="JetBrains Mono,monospace">${fmtNum(pt.value, inferDec(pt.value, chart.decimals))}${esc(chart.unit || '')}</text><text x="${pt.x.toFixed(1)}" y="${h - 16}" text-anchor="middle" fill="${sp.muted}" font-size="20">${esc(pt.label)}</text></g>`)
       .join('');
     return `<div style="background:${sp.surface};border:1px solid ${sp.border};border-radius:20px;padding:38px;width:100%;">
       ${chart.title ? `<div style="font-size:36px;font-weight:800;margin-bottom:18px;">${esc(chart.title)}</div>` : ''}
@@ -418,7 +430,7 @@ function renderChartHtml(chart, sp, trigT) {
     const legend = items
       .map((it, idx) => {
         const c = it.color || (it.highlight ? sp.accent : PALETTE[idx % PALETTE.length]);
-        return `<div style="display:flex;align-items:center;gap:10px;font-size:24px;"><span style="width:18px;height:18px;border-radius:4px;background:${c};"></span><span>${esc(it.label)}</span><strong style="font-family:JetBrains Mono,monospace;color:${c};">${fmtNum(it.value)}</strong></div>`;
+        return `<div style="display:flex;align-items:center;gap:10px;font-size:24px;"><span style="width:18px;height:18px;border-radius:4px;background:${c};"></span><span>${esc(it.label)}</span><strong style="font-family:JetBrains Mono,monospace;color:${c};">${fmtNum(it.value, inferDec(it.value, chart.decimals))}</strong></div>`;
       })
       .join('');
     return `<div style="background:${sp.surface};border:1px solid ${sp.border};border-radius:20px;padding:42px;width:100%;">
@@ -434,10 +446,11 @@ function renderChartHtml(chart, sp, trigT) {
       const pct = Math.max(4, Math.min(100, (Math.abs(it.value) / maxVal) * 100));
       const c = it.highlight ? sp.accent : sp.accent2;
       const st = (trigT + idx * 0.14).toFixed(3);
+      const dec = inferDec(it.value, chart.decimals);
       return `<div class="tp-anim-up" data-start="${st}" style="margin-bottom:22px;">
         <div style="display:flex;justify-content:space-between;font-size:28px;font-weight:700;margin-bottom:8px;">
           <span>${esc(it.label)}</span>
-          <span class="tp-counter" data-start="${st}" data-target="${Number(it.value) || 0}" data-decimals="${chart.decimals || 0}" data-prefix="${esc(chart.prefix || '')}" data-suffix="${esc(it.unit || chart.unit || '')}" style="font-family:JetBrains Mono,monospace;color:${c};">${esc(chart.prefix || '')}0${esc(it.unit || chart.unit || '')}</span>
+          <span class="tp-counter" data-start="${st}" data-target="${Number(it.value) || 0}" data-decimals="${dec}" data-prefix="${esc(chart.prefix || '')}" data-suffix="${esc(it.unit || chart.unit || '')}" style="font-family:JetBrains Mono,monospace;color:${c};">${esc(chart.prefix || '')}0${esc(it.unit || chart.unit || '')}</span>
         </div>
         <div style="height:26px;border-radius:8px;background:${sp.alt};overflow:hidden;">
           <div class="tp-bar-fill" data-start="${st}" data-target="${pct.toFixed(1)}" style="width:0%;height:100%;background:${c};border-radius:8px;"></div>
@@ -473,15 +486,17 @@ function renderFlowHtml(flow, sp, isVertical, trigT) {
   </div>`;
 }
 
-function renderAnnotationsSvg(annotations, sp, words, duration) {
+function renderAnnotationsSvg(annotations, sp, words, duration, isVertical) {
   if (!Array.isArray(annotations) || !annotations.length) return '';
+  const vw = isVertical ? 720 : 1280;
+  const vh = isVertical ? 1280 : 720;
   const els = annotations
     .map((a, idx) => {
       const start = resolveWordStart(words, a.at_word, duration, 0.25);
-      const cx = (Number(a.x ?? 50) / 100) * 1280;
-      const cy = (Number(a.y ?? 50) / 100) * 720;
-      const bw = (Number(a.w ?? 28) / 100) * 1280;
-      const bh = (Number(a.h ?? 18) / 100) * 720;
+      const cx = (Number(a.x ?? 50) / 100) * vw;
+      const cy = (Number(a.y ?? 50) / 100) * vh;
+      const bw = (Number(a.w ?? 28) / 100) * vw;
+      const bh = (Number(a.h ?? 18) / 100) * vh;
       const col = a.color || sp.accent;
       let shape = '';
       if (a.shape === 'underline') {
@@ -493,8 +508,8 @@ function renderAnnotationsSvg(annotations, sp, words, duration) {
         const len = Math.round((bw + bh) * 2 + 20);
         shape = `<rect class="tp-draw-stroke" data-start="${start.toFixed(3)}" data-len="${len}" x="${cx - bw / 2}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="8" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${len}" stroke-dashoffset="${len}"/>`;
       } else if (a.shape === 'arrow') {
-        const tx = (Number(a.to_x ?? (a.x ?? 50) + 14) / 100) * 1280;
-        const ty = (Number(a.to_y ?? (a.y ?? 50) + 10) / 100) * 720;
+        const tx = (Number(a.to_x ?? (a.x ?? 50) + 14) / 100) * vw;
+        const ty = (Number(a.to_y ?? (a.y ?? 50) + 10) / 100) * vh;
         const len = Math.round(Math.hypot(tx - cx, ty - cy) + 20);
         shape = `<line class="tp-draw-stroke" data-start="${start.toFixed(3)}" data-len="${len}" x1="${cx}" y1="${cy}" x2="${tx}" y2="${ty}" stroke="${col}" stroke-width="6" stroke-dasharray="${len}" stroke-dashoffset="${len}" stroke-linecap="round"/>`;
       } else if (a.shape === 'bracket') {
@@ -507,13 +522,16 @@ function renderAnnotationsSvg(annotations, sp, words, duration) {
         const len = Math.round(Math.PI * (bw + bh) * 0.55 + 30);
         shape = `<ellipse class="tp-draw-stroke" data-start="${start.toFixed(3)}" data-len="${len}" cx="${cx}" cy="${cy}" rx="${bw / 2}" ry="${bh / 2}" fill="none" stroke="${col}" stroke-width="5.5" stroke-dasharray="${len}" stroke-dashoffset="${len}" stroke-linecap="round"/>`;
       }
+      const lblW = Math.max(192, String(a.label || '').length * 10 + 28);
+      const lblX = Math.max(12, Math.min(vw - lblW - 12, cx - lblW / 2));
+      const lblY = Math.max(12, cy - bh / 2 - 42);
       const lbl = a.label
-        ? `<g class="tp-anim-pop" data-start="${(start + 0.12).toFixed(3)}"><rect x="${cx - 96}" y="${Math.max(12, cy - bh / 2 - 42)}" width="192" height="32" rx="6" fill="${col}"/><text x="${cx}" y="${Math.max(12, cy - bh / 2 - 20)}" text-anchor="middle" fill="#0B0E14" font-size="18" font-weight="800">${esc(a.label)}</text></g>`
+        ? `<g class="tp-anim-pop" data-start="${(start + 0.12).toFixed(3)}"><rect x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" width="${lblW}" height="32" rx="6" fill="${col}"/><text x="${(lblX + lblW / 2).toFixed(1)}" y="${(lblY + 22).toFixed(1)}" text-anchor="middle" fill="#0B0E14" font-size="18" font-weight="800">${esc(a.label)}</text></g>`
         : '';
       return `<g class="tp-ann" data-start="${start.toFixed(3)}" id="ann_${idx}">${shape}${lbl}</g>`;
     })
     .join('');
-  return `<svg viewBox="0 0 1280 720" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;">${els}</svg>`;
+  return `<svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;">${els}</svg>`;
 }
 
 export function buildHybridSceneHtml({ episode, scene, timingEntry, width, height, duration, isVertical, assetsDir, footageDir, outDir }) {
@@ -521,6 +539,7 @@ export function buildHybridSceneHtml({ episode, scene, timingEntry, width, heigh
   const { chunks, words } = buildCaptions(scene.narration, duration, isVertical, timingEntry);
   const compId = `hybrid_${String(scene.id || 'scene').replace(/[^a-zA-Z0-9_]/g, '_')}`;
   const stickerEngineCode = loadStickerEngine();
+  fs.mkdirSync(outDir, { recursive: true });
 
   let bgTag = '';
   if (assetsDir && fs.existsSync(assetsDir)) {
@@ -532,7 +551,9 @@ export function buildHybridSceneHtml({ episode, scene, timingEntry, width, heigh
         if (entry?.local_file) {
           const src = path.join(assetsDir, entry.local_file);
           if (fs.existsSync(src)) {
-            fs.copyFileSync(src, path.join(outDir, entry.local_file));
+            const destAsset = path.join(outDir, entry.local_file);
+            fs.mkdirSync(path.dirname(destAsset), { recursive: true });
+            fs.copyFileSync(src, destAsset);
             if (entry.media_type === 'video' || /\.(mp4|webm|mov)$/i.test(entry.local_file)) {
               bgTag = `<video id="bgMedia" src="${esc(entry.local_file)}" muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.46;"></video>`;
             } else {
@@ -548,22 +569,41 @@ export function buildHybridSceneHtml({ episode, scene, timingEntry, width, heigh
 
   let footageOverlayHtml = '';
   if (footageDir && fs.existsSync(footageDir)) {
+    const manPath = path.join(footageDir, 'manifest.json');
     const edlPath = path.join(footageDir, 'edl.json');
-    if (fs.existsSync(edlPath)) {
-      try {
+    let hit = null;
+    try {
+      if (fs.existsSync(manPath)) {
+        const man = JSON.parse(fs.readFileSync(manPath, 'utf-8'));
+        hit = man?.scenes?.[scene.id] || null;
+      } else if (fs.existsSync(edlPath)) {
         const edl = JSON.parse(fs.readFileSync(edlPath, 'utf-8'));
-        const hit = edl?.clips?.find((c) => c.scene_id === scene.id) || edl?.scenes?.[scene.id];
-        if (hit?.local_file) {
-          const src = path.join(footageDir, hit.local_file);
-          if (fs.existsSync(src)) {
-            fs.copyFileSync(src, path.join(outDir, hit.local_file));
-            footageOverlayHtml = `<div class="tp-anim-pop" data-start="0.4" style="position:absolute;inset:${isVertical ? '160px 56px 340px' : '104px 120px 180px'};border-radius:18px;overflow:hidden;border:2px solid ${sp.accent};box-shadow:0 24px 60px rgba(0,0,0,0.65);z-index:18;">
-              <video class="tp-footage-video" src="${esc(hit.local_file)}" muted loop playsinline style="width:100%;height:100%;object-fit:cover;"></video>
-            </div>`;
-          }
+        hit = edl?.clips?.find((c) => c.scene_id === scene.id) || edl?.scenes?.[scene.id] || null;
+      }
+    } catch {
+      hit = null;
+    }
+    if (hit?.local_file) {
+      const src = path.join(footageDir, hit.local_file);
+      if (fs.existsSync(src)) {
+        const destFoot = path.join(outDir, hit.local_file);
+        fs.mkdirSync(path.dirname(destFoot), { recursive: true });
+        fs.copyFileSync(src, destFoot);
+        const mode = hit.display_mode || 'spotlight_card';
+        const label = hit.callout_label || hit.source_label || '';
+        if (mode === 'backdrop_scrim') {
+          bgTag = `<video id="bgMedia" src="${esc(hit.local_file)}" muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.55;"></video>`;
+        } else {
+          const inset = mode === 'punch_cutaway'
+            ? (isVertical ? '120px 32px 280px' : '74px 72px 140px')
+            : mode === 'split_compare'
+              ? (isVertical ? '150px 56px 520px' : '110px 52% 170px 80px')
+              : (isVertical ? '160px 56px 340px' : '104px 120px 180px');
+          footageOverlayHtml = `<div class="tp-anim-pop" data-start="0.4" style="position:absolute;inset:${inset};border-radius:18px;overflow:hidden;border:2px solid ${sp.accent};box-shadow:0 24px 60px rgba(0,0,0,0.65);z-index:18;">
+            <video class="tp-footage-video" src="${esc(hit.local_file)}" muted loop playsinline style="width:100%;height:100%;object-fit:cover;"></video>
+            ${label ? `<div style="position:absolute;left:16px;bottom:14px;padding:6px 14px;border-radius:8px;background:${sp.capBg};border:1px solid ${sp.accent};font-size:18px;font-weight:700;color:${sp.text};">${esc(label)}</div>` : ''}
+          </div>`;
         }
-      } catch {
-        // ignore
       }
     }
   }
@@ -582,6 +622,7 @@ export function buildHybridSceneHtml({ episode, scene, timingEntry, width, heigh
   const hasCharacterCanvas = Boolean(stickmanLayer || scene.stickman_pose || stickerIcon || episode.visual_engine === 'stickman' || episode.visual_engine === 'whiteboard');
 
   let bodyInner = '';
+  let usedStatInline = false;
   if (scene.map_spec) {
     const trigT = resolveWordStart(words, scene.map_spec.at_word, duration, 0.12);
     bodyInner = renderMapHtml(scene.map_spec, sp, trigT);
@@ -629,13 +670,15 @@ export function buildHybridSceneHtml({ episode, scene, timingEntry, width, heigh
       <div style="margin-top:26px;font-size:24px;font-family:JetBrains Mono,monospace;color:${sp.accent};text-transform:uppercase;letter-spacing:0.1em;">— ${esc(quoteLayer?.source_label || scene.data?.display_name || 'Source')}</div>
     </div>`;
   } else {
+    usedStatInline = true;
+    const statDec = inferDec(statLayer?.value, statLayer?.decimals);
     const statBlock = statLayer
       ? `<div class="tp-anim-pop" data-start="${resolveWordStart(words, statLayer.at_word, duration, 0.22).toFixed(3)}" style="margin-top:34px;display:inline-flex;align-items:baseline;gap:18px;padding:20px 36px;border-radius:16px;background:${sp.surface};border:2px solid ${sp.accent};">
-          <span class="tp-counter" data-start="${resolveWordStart(words, statLayer.at_word, duration, 0.22).toFixed(3)}" data-target="${typeof statLayer.value === 'number' ? statLayer.value : 0}" data-decimals="0" data-prefix="${esc(statLayer.prefix || '')}" data-suffix="${esc(statLayer.suffix || '')}" style="font-family:JetBrains Mono,monospace;font-size:56px;font-weight:800;color:${sp.accent};">${typeof statLayer.value === 'number' ? `${esc(statLayer.prefix || '')}0${esc(statLayer.suffix || '')}` : esc(statLayer.text)}</span>
+          <span class="tp-counter" data-start="${resolveWordStart(words, statLayer.at_word, duration, 0.22).toFixed(3)}" data-target="${typeof statLayer.value === 'number' ? statLayer.value : 0}" data-decimals="${statDec}" data-prefix="${esc(statLayer.prefix || '')}" data-suffix="${esc(statLayer.suffix || '')}" style="font-family:JetBrains Mono,monospace;font-size:56px;font-weight:800;color:${sp.accent};">${typeof statLayer.value === 'number' ? `${esc(statLayer.prefix || '')}0${esc(statLayer.suffix || '')}` : esc(statLayer.text)}</span>
           ${statLayer.subtext ? `<span style="font-size:28px;color:${sp.text};">${esc(statLayer.subtext)}</span>` : ''}
         </div>`
       : '';
-    bodyInner = `<div style="display:flex;align-items:center;justify-content:center;gap:48px;max-width:92%;${hasCharacterCanvas ? 'padding-right:180px;' : ''}">
+    bodyInner = `<div style="display:flex;align-items:center;justify-content:center;gap:48px;max-width:92%;${hasCharacterCanvas && !isVertical ? 'padding-right:180px;' : ''}">
       <div class="tp-anim-up" data-start="0.04" style="text-align:center;">
         <div style="font-size:${isVertical ? 74 : 90}px;font-weight:800;line-height:1.06;color:${sp.text};">${esc(scene.data?.headline || scene.id)}</div>
         ${scene.data?.subline ? `<div class="tp-anim-up" data-start="0.18" style="font-size:${isVertical ? 34 : 38}px;color:${sp.muted};margin-top:22px;">${esc(scene.data.subline)}</div>` : ''}
@@ -644,8 +687,17 @@ export function buildHybridSceneHtml({ episode, scene, timingEntry, width, heigh
     </div>`;
   }
 
+  if (!usedStatInline && statLayer) {
+    const statStart = resolveWordStart(words, statLayer.at_word, duration, 0.35).toFixed(3);
+    const statDec = inferDec(statLayer.value, statLayer.decimals);
+    bodyInner += `<div class="tp-anim-pop" data-start="${statStart}" style="margin-top:22px;display:inline-flex;align-items:baseline;gap:14px;padding:14px 28px;border-radius:14px;background:${sp.surface};border:2px solid ${sp.accent};">
+      <span class="${typeof statLayer.value === 'number' ? 'tp-counter' : ''}" data-start="${statStart}" data-target="${typeof statLayer.value === 'number' ? statLayer.value : 0}" data-decimals="${statDec}" data-prefix="${esc(statLayer.prefix || '')}" data-suffix="${esc(statLayer.suffix || '')}" style="font-family:JetBrains Mono,monospace;font-size:${isVertical ? 30 : 34}px;font-weight:800;color:${sp.accent};">${typeof statLayer.value === 'number' ? `${esc(statLayer.prefix || '')}0${esc(statLayer.suffix || '')}` : esc(statLayer.text)}</span>
+      ${statLayer.subtext ? `<span style="font-size:22px;color:${sp.text};">${esc(statLayer.subtext)}</span>` : ''}
+    </div>`;
+  }
+
   const caveatHtml = scene.data?.caveat
-    ? `<div class="tp-anim-up" data-start="${Math.min(duration * 0.65, 1.4).toFixed(3)}" style="position:absolute;bottom:${isVertical ? 260 : 128}px;left:${isVertical ? 48 : 96}px;right:${isVertical ? 48 : 96}px;padding:14px 22px;border-radius:12px;background:${sp.capBg};border:1px solid ${sp.border};color:#FDE68A;font-size:22px;z-index:25;">⚠ ${esc(scene.data.caveat)}</div>`
+    ? `<div class="tp-anim-up" data-start="${Math.min(duration * 0.65, 1.4).toFixed(3)}" style="position:absolute;bottom:${isVertical ? 260 : 148}px;left:${isVertical ? 48 : 96}px;right:${isVertical ? 48 : 96}px;padding:14px 22px;border-radius:12px;background:${sp.capBg};border:1px solid ${sp.border};color:#FDE68A;font-size:22px;z-index:25;">⚠ ${esc(scene.data.caveat)}</div>`
     : '';
 
   const topRightBadge = scene.illustrative_label || badgeLayer?.text || '';
@@ -694,7 +746,7 @@ export function buildHybridSceneHtml({ episode, scene, timingEntry, width, heigh
     </div>
     ${footageOverlayHtml}
     ${hasCharacterCanvas ? `<canvas id="stickerOverlay" width="${width}" height="${height}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:22;"></canvas>` : ''}
-    ${renderAnnotationsSvg(scene.annotations, sp, words, duration)}
+    ${renderAnnotationsSvg(scene.annotations, sp, words, duration, isVertical)}
     ${caveatHtml}
     <div class="cap"><div class="cap-box" id="capBox"></div></div>
   </div>
@@ -731,8 +783,10 @@ ${stickerEngineCode}
       return val.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
     }
 
+    let _curTime = 0;
     function renderAt(t) {
       const clamped = Math.max(0, Math.min(DURATION, Number(t) || 0));
+      _curTime = clamped;
       const p = DURATION > 0 ? clamped / DURATION : 0;
 
       // Transition envelope on #mainStageContent
@@ -924,8 +978,8 @@ ${stickerEngineCode}
     window.__timelines = window.__timelines || {};
     window.__timelines['${compId}'] = {
       seek: renderAt,
-      time: function (t) { if (typeof t === 'number') renderAt(t); return 0; },
-      progress: function (p) { if (typeof p === 'number') renderAt(p * DURATION); return 0; },
+      time: function (t) { if (typeof t === 'number') renderAt(t); return _curTime; },
+      progress: function (p) { if (typeof p === 'number') renderAt(p * DURATION); return DURATION > 0 ? _curTime / DURATION : 0; },
       duration: function () { return DURATION; },
       totalDuration: function () { return DURATION; },
       paused: function () { return true; }

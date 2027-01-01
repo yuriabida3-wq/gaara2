@@ -115,7 +115,7 @@ export function HTMLStagePreview({
     <div className="w-full h-full flex items-center justify-center">
       <div
         className={`relative bg-[#05070B] border border-[#243045] rounded-xl overflow-hidden shadow-2xl ${
-          isVertical ? 'aspect-[9/16] h-full max-h-[520px] w-auto' : 'aspect-[16/9] w-full max-w-[900px]'
+          isVertical ? 'w-[280px] sm:w-[300px] max-w-full aspect-[9/16]' : 'w-full max-w-[900px] aspect-[16/9]'
         }`}
       >
         <iframe

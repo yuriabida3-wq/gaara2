@@ -128,15 +128,18 @@ jobs:
       - name: Compute spoken-only TTS cache hash
         id: tts_hash
         run: |
-          node -e '
-            const fs = require("fs");
-            const crypto = require("crypto");
+          node --input-type=module -e '
+            import fs from "fs";
+            import crypto from "crypto";
+            import { sanitizeJsonText } from "./pipeline/01_validate.mjs";
             const epDir = "episodes/${{ inputs.episode_id }}";
             const epFile = `${epDir}/episode.json`;
             const reelFile = `${epDir}/reel.html`;
             let sig = "${{ inputs.tts_engine }}|${{ inputs.tts_voice }}|${{ inputs.edge_tts_rate }}|";
             if (fs.existsSync(epFile)) {
-              const ep = JSON.parse(fs.readFileSync(epFile, "utf8"));
+              const raw = fs.readFileSync(epFile, "utf8");
+              let ep;
+              try { ep = JSON.parse(raw); } catch { ep = JSON.parse(sanitizeJsonText(raw).text); }
               sig += JSON.stringify({ vp: ep.voice_profile, tv: ep.tts_voice, scenes: (ep.scenes || []).map(s => [s.id, s.narration, s.voice_style]) });
             } else if (fs.existsSync(reelFile)) {
               sig += fs.readFileSync(reelFile, "utf8");
@@ -192,7 +195,17 @@ jobs:
           fi
 
       - name: Validate episode schema, sources & retention rules
-        run: node pipeline/01_validate.mjs "episodes/${{ inputs.episode_id }}/episode.json"
+        run: |
+          EP_FILE="episodes/${{ inputs.episode_id }}/episode.json"
+          REEL_FILE="episodes/${{ inputs.episode_id }}/reel.html"
+          if [ -f "$EP_FILE" ]; then
+            node pipeline/01_validate.mjs "$EP_FILE" --fix
+          elif [ -f "$REEL_FILE" ]; then
+            node pipeline/01_validate.mjs "$REEL_FILE"
+          else
+            echo "::error::Neither episode.json nor reel.html found in episodes/${{ inputs.episode_id }}"
+            exit 1
+          fi
 
       - name: Cache stock media search responses (24h Pixabay ToS reuse)
         uses: actions/cache@v4
@@ -208,17 +221,20 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
-          ASPECT_LIST=$([ "${{ inputs.aspect }}" = "both" ] && echo "16:9 9:16" || echo "${{ inputs.aspect }}")
-          for ASP in $ASPECT_LIST; do
-            TAG=$(echo "$ASP" | tr ':' 'x')
-            node pipeline/03_assets.mjs \
-              "episodes/${{ inputs.episode_id }}/episode.json" \
-              --out "out/assets_${TAG}" \
-              --aspect "$ASP" \
-              --media-mode "${{ inputs.media_mode || 'auto' }}" \
-              --cache ".cache/media" \
-              --limit 5 || true
-          done
+          EP_FILE="episodes/${{ inputs.episode_id }}/episode.json"
+          if [ -f "$EP_FILE" ]; then
+            ASPECT_LIST=$([ "${{ inputs.aspect }}" = "both" ] && echo "16:9 9:16" || echo "${{ inputs.aspect }}")
+            for ASP in $ASPECT_LIST; do
+              TAG=$(echo "$ASP" | tr ':' 'x')
+              node pipeline/03_assets.mjs \
+                "$EP_FILE" \
+                --out "out/assets_${TAG}" \
+                --aspect "$ASP" \
+                --media-mode "${{ inputs.media_mode || 'auto' }}" \
+                --cache ".cache/media" \
+                --limit 5 || true
+            done
+          fi
 
       - name: Upload downloaded B-roll assets (1-day retention)
         uses: actions/upload-artifact@v4
@@ -265,16 +281,19 @@ jobs:
           if [ "${{ inputs.footage_mode }}" = "auto" ] && [ -n "$(find "episodes/${{ inputs.episode_id }}" -maxdepth 3 \( -iname "*.mp4" -o -iname "*.mov" -o -iname "*.webm" -o -iname "*.m4v" \) 2>/dev/null)" ]; then
             pip install --upgrade "scenedetect[opencv-headless]" || echo "warn: scenedetect install skipped, using FFmpeg fallback"
           fi
-          ASPECT_LIST=$([ "${{ inputs.aspect }}" = "both" ] && echo "16:9 9:16" || echo "${{ inputs.aspect }}")
-          for ASP in $ASPECT_LIST; do
-            TAG=$(echo "$ASP" | tr ':' 'x')
-            python3 pipeline/02b_ingest_broll.py \
-              "episodes/${{ inputs.episode_id }}/episode.json" \
-              --out "out/footage_${TAG}" \
-              --aspect "$ASP" \
-              --mode "${{ inputs.footage_mode || 'auto' }}" \
-              --cache ".cache/footage"
-          done
+          EP_FILE="episodes/${{ inputs.episode_id }}/episode.json"
+          if [ -f "$EP_FILE" ]; then
+            ASPECT_LIST=$([ "${{ inputs.aspect }}" = "both" ] && echo "16:9 9:16" || echo "${{ inputs.aspect }}")
+            for ASP in $ASPECT_LIST; do
+              TAG=$(echo "$ASP" | tr ':' 'x')
+              python3 pipeline/02b_ingest_broll.py \
+                "$EP_FILE" \
+                --out "out/footage_${TAG}" \
+                --aspect "$ASP" \
+                --mode "${{ inputs.footage_mode || 'auto' }}" \
+                --cache ".cache/footage"
+            done
+          fi
 
       - name: Upload sliced footage clips (1-day retention)
         if: inputs.footage_mode != 'off'
@@ -319,10 +338,13 @@ jobs:
       - name: Build parallel matrix plan
         id: plan
         run: |
-          node -e '
-            const fs = require("fs");
+          node --input-type=module -e '
+            import fs from "fs";
+            import { sanitizeJsonText } from "./pipeline/01_validate.mjs";
             const epPath = "episodes/${{ inputs.episode_id }}/episode.json";
-            const ep = JSON.parse(fs.readFileSync(epPath, "utf8"));
+            const raw = fs.readFileSync(epPath, "utf8");
+            let ep;
+            try { ep = JSON.parse(raw); } catch { ep = JSON.parse(sanitizeJsonText(raw).text); }
             const scenes = ep.scenes.map((s, idx) => ({ id: s.id, idx }));
             const reqAspect = "${{ inputs.aspect }}";
             const aspects = reqAspect === "both" ? ["16:9", "9:16"] : [reqAspect];
