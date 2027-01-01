@@ -1,77 +1,80 @@
 # TechPulse Studio — Architecture & Decisions Guide
 
-This document is the permanent project brain for **TechPulse Studio**. It records the technical, budget, audio, and YouTube policy research behind every choice in this repository so you never have to redo it.
+This document is the permanent technical brain for **TechPulse Studio**. It records the compute budget, YouTube policy constraints, audio/prosody design, pure-visual stickman engine, and cookie-less media hardening behind this repository. For a copy-paste prompt to hand the repo to another AI, see **`docs/AI_HANDOVER.md`**.
 
 ## Channel Focus
+- Viral visual explainers & true stories (Chalkboard Slate, Warm Sketchbook Paper, Whiteboard)
 - AI model experiments and real-world benchmarks
 - Elon Musk, Tesla, and SpaceX engineering updates
 - Daily breaking tech news with honest caveats and real evidence
 
-## 1. Why We Replaced `termux-reel-studio`
+## 1. Why GitHub Actions Replaced `termux-reel-studio`
 - On an Android phone CPU, rendering **51.9 seconds** of video took **56 minutes** (~**11 hours** for a 10-minute video) and caused heavy overheating and battery wear.
-- **New architecture:** **GitHub Actions** parallel matrix runners (`ubuntu-latest`, 2 vCPU / 8 GB RAM) + **HyperFrames** (plain HTML, CSS, GSAP, deterministic Canvas) + **FFmpeg** lossless concat (`-c copy`) + **one continuous master audio mix** + **GitHub Releases** storage.
-- Your phone only writes briefs, inspects previews in the browser, runs one short CLI command, and downloads the finished MP4 straight into Android Downloads / Gallery.
+- **Current architecture:** **GitHub Actions** parallel matrix runners (`ubuntu-latest`, Node 22, Python 3.12) + **HyperFrames** (plain HTML, CSS, GSAP, deterministic Canvas) + **FFmpeg** lossless concat (`-c copy`) + **one continuous `-14 LUFS` master audio mix** + **GitHub Releases** storage.
+- Your phone only triggers workflows in the GitHub browser/app (or uploads `episode.json`) and downloads the finished MP4s straight from **Releases**.
 
 ## 2. Free-Tier Compute Budget Math
-- **GitHub Free (private repo):** **2,000 Linux runner minutes/month** ($12 compute equivalent at $0.006/min — **no credit card required**).
-- **Typical monthly workload:**
-  - 30 Shorts (~90–120 runner minutes)
-  - 8–10 long-form episodes (~200–350 runner minutes)
-  - **Total:** ~290–470 minutes/month → **>75% headroom remaining** on the free tier.
-- **Escape hatch:** A public template repository receives unlimited free 4-core / 16 GB Linux runners (keep all API keys strictly in GitHub Actions Secrets — never commit keys into source files).
+- **GitHub Free (private repo):** **2,000 Linux runner minutes/month** (no credit card required).
+- **Public repo (like `yuriabida3-wq/gaara`):** **Unlimited free standard Linux runners** — keep all API keys strictly in GitHub Actions Secrets, never in source files.
+- **Stickman / Chalkboard / Whiteboard** episodes skip stock B-roll downloads and render dramatically faster with zero paid API calls.
 
 ## 3. Storage Rule (Avoiding the 500 MB Trap)
-- **GitHub Actions Artifacts** cap at **500 MB total** on the free plan.
-  - All temporary audio and scene chunk artifacts use `retention-days: 1`.
-- **GitHub Releases** allow up to **2 GiB per file**.
-  - Final QA-passed `16:9` MP4s, auto-extracted `9:16` Shorts, and `youtube_meta.txt` are uploaded to GitHub Releases.
-  - Re-running the same episode and run tag cleanly replaces any previous release (`gh release delete "$TAG" --yes || true` before `gh release create`).
+- **GitHub Actions Artifacts** cap at **500 MB total** on the free plan — all intermediate audio, asset, and scene chunks use `retention-days: 1`.
+- **GitHub Releases** allow up to **2 GiB per file** — final QA-passed `16:9` MP4s, auto-extracted `9:16` Shorts, and `youtube_meta.txt` are published to Releases. Re-running cleans up the previous release tag automatically.
 
 ## 4. YouTube Monetization & Policy Rules (Late 2026 / Early 2027)
-- **"Inauthentic Content" compliance (July 2025 / 2026 updates):** Generic, interchangeable template slideshows risk demonetization. Every TechPulse episode must combine:
-  - Real evidence screenshots or public-domain footage (`evidence_pan`, `hero_media`, `pipeline/03_assets.mjs`)
+- **"Inauthentic Content" compliance:** Generic, interchangeable slideshows risk demonetization. Every TechPulse episode uses:
+  - Custom animated storytelling diagrams (`stickman.js`) OR real evidence screenshots / public-domain footage (`evidence_pan`, `hero_media`, `pipeline/03_assets.mjs`)
   - Varied scene layouts (never identical templates back-to-back)
-  - Original engineering perspective and an **honest caveat/trade-off** (`data.caveat`)
-  - Clear AI-content disclosure when depicting realistic altered people or events
-- **YouTube Partner Program (starting Feb 1, 2027):** Entry doubles to **8,000 watch hours** or **20M Shorts views** in 90 days. Because of this, **one research brief/script produces BOTH 16:9 long-form (1920x1080) AND standalone 9:16 Shorts (1080x1920)** tagged with `export_short: true` (each with an optional 2-second `short_hook`).
+  - Honest caveats/trade-offs (`data.caveat`) and verifiable URLs (`sources[]`)
+  - Clear AI-content disclosure when using synthetic voice or realistic altered scenes
+- **Dual-format output:** One `episode.json` produces **BOTH** `16:9` long-form (`1920x1080`) **AND** standalone `9:16` Shorts (`1080x1920`) for every scene tagged `export_short: true` (with optional `short_hook`).
 
-## 5. Audio & Voice Stack
-- **Primary TTS:** Auto cascade across **Gemini TTS** (`gemini-3.8-flash-tts` -> `gemini-3.8-flash-lite-tts`), local **Kokoro-82M** ONNX (zero-credit CPU option on GitHub Actions), and brisk **Edge-TTS** (`+4%` default).
-  - Uses **aggressive SHA-256 disk caching** so unchanged narration lines are never regenerated (published paid Flash TTS rates double starting **Jan 1, 2027**, so caching protects your budget).
-  - Includes exponential backoff on HTTP 429 rate limits and `voice_style` acting direction per scene.
-- **Fallback 1:** **`edge-tts>=7.4.3`** (CRITICAL: versions `<=7.2.8` broke with HTTP 403 in October 2026 due to `Sec-MS-GEC` v2). Pipeline checks the version AND enforces a **0-byte / tiny MP3 guard** before accepting audio.
-- **Fallback 2:** Offline **Kokoro-82M** (`kokoro-onnx`) when `KOKORO_MODEL_PATH` and `KOKORO_VOICES_PATH` are supplied.
-- **Mastering:** All scenes are concatenated into **ONE continuous `voice_master.wav`**, mixed with procedural FFmpeg micro-SFX (`impact`, `whoosh`, `riser`, `ping`) and optional ducked music (`templates/music/bed.mp3` via `sidechaincompress`), and normalized once to **`loudnorm=I=-14:TP=-1.5:LRA=11`** so there are zero AAC seam pops.
+## 5. Audio & Voice Stack (`v7-crisp-prosody`)
+- **Revision tag:** `AUDIO_PIPELINE_REV = "v7-crisp-prosody"` (baked into SHA-256 disk cache keys so tuning changes invalidate stale audio automatically).
+- **Default free offline voice:** **Kokoro-82M** ONNX (`kokoro-onnx` + `soundfile`, cached in `.cache/kokoro`). Per-episode voice set via `tts_voice` (e.g., `am_michael`, `af_heart`, `af_bella`, `am_puck`, `am_fenrir`).
+- **Auto cascade (`tts_engine: auto`):** Gemini TTS (`gemini-3.8-flash-tts` → `lite`) when `GEMINI_API_KEY` is set → local Kokoro-82M → brisk **Edge-TTS (`>=7.4.3`, `+6%` base rate)**.
+- **Per-scene emotional prosody (`infer_prosody`):**
+  - Checks explicit `voice_style` keywords first (before `stickman_pose` so `shocked` hooks stay punchy):
+    - `tense`: Kokoro `1.00`, Edge `-6% / -1Hz`
+    - `warm`: Kokoro `1.04`, Edge `-2% / -1Hz`
+    - `natural`: Kokoro `1.07`, Edge `+0% / +0Hz`
+    - `excited`: Kokoro `1.12`, Edge `+4% / +2Hz`
+- **Gender-matched Edge fallback:** `af_`/`bf_` → `AvaMultilingualNeural` / `AriaNeural`; `am_`/`bm_` → `AndrewMultilingualNeural` / `AndrewNeural`.
+- **Dead-gap tightening & mastering:**
+  - Mid-sentence silence tightening (`stop_periods=-1:stop_duration=0.52:stop_silence=0.18:stop_threshold=-45dB`).
+  - Tight scene gaps: `0.14s` normal, `0.24s` question, `0.18s` hook_slam, `0.10s` chapter_bumper.
+  - Warm vocal EQ (`highpass=75`, `180Hz +1.8dB`, `3200Hz +1.6dB`, `6800Hz -1.5dB`, `acompressor -18dB/2.4:1`).
+  - Concatenated into **ONE continuous `voice_master.wav`**, mixed with micro-SFX (`impact`, `whoosh`, `riser`, `ping`) and ducked royalty-free music (`templates/music/bed.mp3` via `sidechaincompress`), normalized once to **`loudnorm=I=-14:TP=-1.5:LRA=11`**.
+- **Word timestamps:** Native `WordBoundary` millisecond timings on Edge-TTS; optional `faster-whisper` (`enable_whisper: true`) for Gemini TTS; punctuation-weighted fallback for Kokoro/smoke renders.
+- **Version guard:** `edge-tts>=7.4.3` is enforced (versions `<=7.2.8` failed with HTTP 403 in Oct 2026) along with a tiny/0-byte MP3 guard.
 
-## 6. Visual Determinism Contract
-- Every rendered frame must be a pure function of timeline time `t` so HyperFrames can seek any frame identically across parallel workers.
-- Strictly **no** `Math.random()`, **no** `Date.now()`, and **no** infinite GSAP repeats inside `templates/` or `pipeline/04_build_scene.mjs`.
-- Background lighting, volumetric God rays, 3D perspective horizon grid, orbital rings, and depth bokeh use the seeded `mulberry32` PRNG in `templates/_core/stage3d.js`.
+## 6. Visual Engines & Determinism Contract
+- **Engine resolution (`pipeline/04_build_scene.mjs`):**
+  - Honors `episode.visual_engine` whenever CLI `--visual-engine` is `'auto'` or unset.
+  - Maps `theme.visual_style` in `['stickman_minimal', 'storybook', 'chalkboard', 'sketch', 'paper']` → **`stickman`**, `'whiteboard'` → **`whiteboard`**, `'kinetic_clean'` → **`kinetic`**, and everything else → **`cards`**.
+  - Logs `Active renderer: STICKMAN (stickman.js bundled)` vs `CARDS` in GitHub Actions.
+- **Pure-visual `templates/_core/stickman.js`:**
+  - Drives **Chalkboard Slate**, **Warm Sketchbook Paper**, **Clean Whiteboard**, and **Clean Editorial Kinetic** presets with zero API calls.
+  - Includes **13 custom animated `drawStoryDiagram` illustrations** (`plane_fly`, `window_square`, `window_round`, `water_tank`, `stress_compare`, `comet_crashes`, `red_paperclip`, `trade_chain_early`, `trade_chain_big`, `value_staircase`, `trade_scale`, `globe_hop`, `house_reveal`), **14 icons** (+ `bolt` fallback), **7 expressive poses**, curved limbs, frame-0 presence, speaking mouth motion, rounded chalkboard borders stopping cleanly above captions, and **active spoken-word caption highlighting** (`theme.accent2` + underline).
+  - Linux runners download **`ComicNeue-Bold.ttf`** so `font_style: "hand"` looks hand-drawn everywhere.
+- **Broadcast Dark `templates/_core/stage3d.js`:**
+  - Seeded `mulberry32` PRNG, 120 BPM harmonic pulse rings, expanding sonar ring, scrolling horizon ticks, and optional real-footage / 3D bay.
+- **GSAP `_clock` Determinism Fix (Critical):**
+  - Every rendered frame must be a pure function of timeline time `t` — **no** `Math.random()`, **no** `Date.now()`, **no** infinite GSAP repeats.
+  - Because `tl.seek(t)` and `tl.time(t)` default to `suppressEvents = true`, both `stickman` and `cards` timelines animate a **`_clock` property-setter proxy** (`tl.fromTo(_clock, { t: 0 }, { t: duration, duration, ease: 'none' }, 0)`) so every parallel seek deterministically redraws the canvas.
 
-## 7. Security Boundary
-- `GEMINI_API_KEY` and optional `PIXABAY_API_KEY` live exclusively on the Node.js server (`server.ts`) and in GitHub Actions Secrets — never in browser bundles or committed files.
+## 7. Cookie-Less Media, Footage & Format Cloner
+- **`pipeline/yt_helper.py`:** Multi-strategy cookie-less `yt-dlp` helper (JS runtime detection, forced IPv4, `player_client` fallbacks, optional `curl_cffi` TLS impersonation, optional `YT_COOKIES` if ever provided, plus public oEmbed/thumbnail fallback when datacenter IPs are challenged).
+- **`pipeline/02c_fetch_urls.py`:** Downloads `>25 MB` external clips from Google Drive, Dropbox, GitHub Releases, direct MP4, or YouTube (bypassing the 25 MB GitHub web upload cap).
+- **`pipeline/02b_ingest_broll.py`:** Slices transformative real-footage clips via PySceneDetect (FFmpeg fallback) + optional Gemini EDL.
+- **`pipeline/03_assets.mjs`:** Free stock B-roll with **no key required** (NASA, Wikimedia Commons, Openverse) plus optional `PIXABAY_API_KEY` / `PEXELS_API_KEY`.
+- **`pipeline/00b_clone_format.py` + `.github/workflows/clone-format.yml`:** Zero-API workflow that inspects any YouTube URL or MP4 and commits a reusable `formats/<name>.prompt.md` blueprint (pacing, palette mood, audio cadence).
+
+## 8. Rigid Non-Overlapping Layout & QA Gate
+- Rigid CSS grid separates Header, Short Hook (`9:16`), clipped Visual Stage (`overflow: hidden`), Chunked Captions (`4 words` on `9:16`, `7 words` on `16:9`), and Shorts UI Safe Zone.
+- `pipeline/06_qa_gate.mjs` checks resolution, A/V sync drift (`<= 0.6s`), black frames, and long silences before publishing to GitHub Releases.
+
+## 9. Security Boundary
+- `GEMINI_API_KEY`, `PIXABAY_API_KEY`, `PEXELS_API_KEY`, and optional `YT_COOKIES` live exclusively on `server.ts` and GitHub Actions Secrets — never in browser bundles or committed files.
 - All user-supplied text and URLs are escaped and validated before rendering in HTML or HyperFrames compositions.
-
-## 8. Phase 2 / Phase 3 Roadmap
-1. **Whisper exact word-level timestamps** upgrading proportional caption timings in `timings.json`.
-2. **Custom studio SFX WAV pack** placed in `assets/sfx/{impact,whoosh,riser,ping}.wav` (automatically picked up by `pipeline/02_audio.py`).
-3. **Optional background music library** (`templates/music/bed.mp3` — already wired for `sidechaincompress` ducking in `pipeline/05_stitch_mix.mjs`).
-4. **Optional pre-rendered Blender/Cycles hero loops** (transparent or screen-blended `.webm` assets rendered on Kaggle free 30 hrs/wk GPU and attached via `hero_media`).
-
-## 9. v2 Broadcast Upgrade (Zero-Overlap + Faster Renders)
-- **Rigid Non-Overlapping CSS Grid:** Both `CinemaStage.tsx` and `pipeline/04_build_scene.mjs` lock Header, Short Hook (`9:16`), clipped Visual Stage (`overflow: hidden`), Chunked Captions (`4 words` on `9:16`, `7 words` on `16:9` synced to `timings.json`), and Shorts UI Safe Zone into separate grid rows so animations and camera dolly push-in can **never** overlap captions.
-- **Cloud Speed Optimizations:** `.cache/tts`, Google Fonts, and a pre-installed `hyperframes` binary are all cached across runs; `max-parallel: 10` with `--workers 2` utilizes GitHub Free concurrency nearly twice as fast; `preview` mode renders smooth `24fps draft`.
-
-## 10. v3 Pro Upgrade (All Phase 2/3 Power-Ups + Free Media Stack)
-- **Exact Word-Level Timestamps (`pipeline/02_audio.py`):**
-  1. When using `edge-tts`, native `WordBoundary` millisecond timestamps are captured automatically (zero extra CPU) and saved in `<hash>.words.json` sidecar cache files.
-  2. When using Gemini TTS, set workflow input `enable_whisper: true` (`ENABLE_WHISPER=1`) to run local `faster-whisper` (`base.en`, `int8` CPU) alignment into `timings.json`.
-  3. Punctuation-weighted fallback stays enabled so silence/smoke renders never fail.
-- **Bundled Royalty-Free Music Bed (`templates/music/bed.mp3`):** Generated via `scripts/gen_music_bed.py` (32s seamless 120 BPM dark-tech loop, ~375 KB, zero external copyrights). Automatically mixed under voice with FFmpeg `sidechaincompress` ducking (`MUSIC_VOLUME` default `0.15`).
-- **Expanded Free Media APIs (`pipeline/03_assets.mjs`):**
-  - **No API key required:** Local `episodes/<id>/assets/*`, **NASA Image & Video Library**, **Wikimedia Commons**, and **Openverse** (Creative Commons images).
-  - **Optional free keys (GitHub Secrets):** **Pixabay** (5,000 req/hr, photos + HD videos) and **Pexels** (200 req/hr · 20,000/mo, photos + HD videos).
-- **Beat-Synced Stage Renderer (`templates/_core/stage3d.js` v3):** Pure deterministic 120 BPM harmonic pulse rings, expanding scene-impact sonar ring, scrolling horizon telemetry ticks, and subtle diagonal anamorphic light sweep.
-- **Free GPU Hero Loop Script (`notebooks/kaggle_hero_loops.py`):** Ready-to-run Kaggle/Colab Blender script exporting transparent 6-second `.webm` loops to drop into `episodes/<id>/assets/`.
-- **Flagship Test Episode (`episodes/helium-vs-opus55/episode.json`):** Verified **58.2s** 10-scene Short comparing **Google Gemini Helium vs Claude Opus 5.5** across pricing, speed, benchmarks, caching discounts, hallucination caveats, and practical decision rules.
-

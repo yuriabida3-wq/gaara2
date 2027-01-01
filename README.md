@@ -1,87 +1,76 @@
 # TechPulse Studio
 
-Your faceless YouTube video studio for **AI model experiments, Elon Musk, Tesla, SpaceX, and daily breaking tech news**.
+Faceless YouTube video studio designed to run **100% on GitHub Actions from your phone** — zero overheating, zero paid API credits required.
 
-It combines:
-- A live **Web Director App** (write scripts, preview animated 16:9 & 9:16 scenes, edit text/screenshots, audition voice narration).
-- A **free cloud MP4 render farm** using **GitHub Actions + HyperFrames + FFmpeg + GitHub Releases** — so your Android phone never overheats rendering video.
+One `episode.json` produces **both** a full `16:9` video (`1920×1080`) **and** extracted `9:16` Shorts (`1080×1920`) with animated visual storytelling, expressive offline voice narration (**Kokoro-82M**), ducked background music, active-word captions, and automated QA checks.
 
-Read `docs/ARCHITECTURE.md` for the full budget math, YouTube policy notes, audio notes, and roadmap.
-
----
-
-## Beginner Setup Guide (Never Used GitHub Before? Follow These Exact Steps)
-
-### Step 1: Push this project to a private GitHub repo (3 minutes)
-1. Go to **github.com**, sign in, and click the green **New** button to create a repository.
-2. Name it `techpulse-studio`, choose **Private**, and click **Create repository**. (Private GitHub Free accounts get **2,000 free Linux render minutes every month** — no credit card required.)
-3. In your project folder on your computer or Termux, run:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial TechPulse Studio"
-   git branch -M main
-   git remote add origin https://github.com/YOUR-USERNAME/techpulse-studio.git
-   git push -u origin main
-   ```
-
-### Step 2: Add your optional `GEMINI_API_KEY` Secret (1 minute)
-1. Open your repo on GitHub and click **Settings** (top tab).
-2. On the left menu, click **Secrets and variables → Actions**.
-3. Click **New repository secret**:
-   - Name: `GEMINI_API_KEY`
-   - Secret: paste your Gemini API key
-   - Click **Add secret**.
-4. *(Optional)* If you skip this secret, the cloud renderer automatically uses **`edge-tts>=7.4.3`** (with a 0-byte MP3 guard) for narration.
-
-### Step 3: Set up Termux on Android (once)
-```bash
-pkg update && pkg install -y gh git nodejs-lts ffmpeg
-gh auth login
-chmod +x bin/studio
-./bin/studio setup
-```
-`./bin/studio setup` runs `termux-setup-storage` so finished videos save straight into **`Downloads/<episode-id>/`** and appear in your Android Gallery.
-
-### Step 4: Run your first cloud render
-```bash
-# Fast 15fps draft test on the bundled DEMO episode:
-./bin/studio preview sample-ai-bench 16:9
-
-# Check progress (feel free to close Termux — GitHub does the heavy lifting):
-./bin/studio status
-
-# Download the finished MP4 + YouTube metadata into your Downloads folder:
-./bin/studio pull sample-ai-bench
-```
-When ready for final upload quality (16:9 long-form **plus** standalone 9:16 Shorts for every scene tagged `export_short: true`):
-```bash
-./bin/studio render sample-ai-bench both
-```
-*Tip: Only run `termux-wake-lock` if you want to keep your phone screen awake while actively watching a long run.*
+### Essential Docs
+- **`docs/AI_HANDOVER.md`** — Copy-paste **Master Takeover Prompt** for any other AI (ChatGPT, Claude, Gemini, DeepSeek) to create episodes or safely maintain this repo.
+- **`prompts/SCRIPT_TO_JSON.md`** — Universal prompt to turn any topic or story into a valid `episode.json`.
+- **`docs/ARCHITECTURE.md`** — Technical decisions, audio/prosody tuning, determinism rules, and free-tier architecture.
+- **`schemas/episode.schema.json`** — Locked v4 JSON schema.
 
 ---
 
-## Using the Web Director App Locally
+## Run Everything From Your Phone (GitHub Actions)
 
+### 1. Render an Episode (Zero Secrets Required)
+1. Open this repo on GitHub → tap **Actions**.
+2. Choose **Render TechPulse Episode** → **Run workflow**.
+3. Keep the defaults (`paperclip-to-house-story`, `render`, `both`, `kokoro`, `auto`) or pick another episode folder from `episodes/`.
+4. When it finishes (~a few minutes), open **Releases** on the repo and download the finished `16:9` MP4, extracted `9:16` Shorts, and `youtube_meta.txt` directly to your phone.
+
+*Tip: Check the `Active renderer: STICKMAN (stickman.js bundled)` vs `CARDS` line in the Actions log to verify which visual engine ran.*
+
+### 2. Add a New Story or Video Using Any Free AI
+1. Copy the prompt from **`prompts/SCRIPT_TO_JSON.md`** (or **`docs/AI_HANDOVER.md`**) into ChatGPT, Claude, Gemini, or DeepSeek and give it your topic.
+2. Upload the returned JSON to `episodes/<your-slug>/episode.json` via GitHub's mobile web UI (**Add file → Upload files**).
+3. Run **Render TechPulse Episode** with `episode_id: <your-slug>`.
+
+### 3. Clone Any YouTube Channel's Format (Zero API)
+- Run **Actions → Clone YouTube Format (Zero API)** with any YouTube URL or direct MP4 link.
+- It commits a reusable blueprint inside `formats/<name>.prompt.md` that you can paste into any AI alongside `prompts/SCRIPT_TO_JSON.md`.
+
+### 4. Bring Your Own Heavy Footage (>25 MB)
+- GitHub's web uploader caps files at 25 MB. Upload large `.mp4` clips to **Google Drive** (set link to "Anyone with the link"), then paste the share URL into the `video_urls` input of **Render TechPulse Episode**.
+- **YouTube cookies (`YT_COOKIES`) are NOT required** — `pipeline/yt_helper.py` tries cookie-less fallbacks automatically.
+
+---
+
+## Optional GitHub Secrets (Settings → Secrets and variables → Actions)
+
+None of these are needed for **Kokoro-82M + Stickman / Chalkboard / Whiteboard** episodes:
+- `GEMINI_API_KEY` — only for **Create New Episode** workflow, `tts_engine: gemini`, or Gemini EDL clip slicing.
+- `PIXABAY_API_KEY` / `PEXELS_API_KEY` — optional extra free stock B-roll in `cards` mode.
+- `YT_COOKIES` — optional fallback only if a specific age/bot-gated YouTube URL blocks cookie-less downloads.
+
+---
+
+## Visual Style Presets & Voices
+- **Chalkboard Slate** (`paperclip-to-house-story`, default) — dark slate `#16221F`, coral/gold chalk, hand-drawn `Comic Neue`, `am_michael` voice.
+- **Warm Sketchbook Paper** (`airplane-windows-story`) — warm paper `#FAF8F3`, red/teal ink, `af_heart` voice.
+- **Clean Whiteboard** (`whiteboard`) — crisp white canvas, blue/green markers.
+- **Warm Editorial Cream** (`kinetic`) — clean motion typography for business/economics.
+- **Broadcast Dark** (`cards`) — 3D perspective stage, NASA/Wikimedia/Openverse B-roll, real-footage bay.
+
+---
+
+## Local Web Director Preview (Optional)
 ```bash
 npm install
 npm run dev
 ```
-Open `http://localhost:3000`:
-- **Script Studio** — Paste verified notes and source links, pick `Short` or `Long + Shorts` and an accent color, and generate a validated episode JSON.
-- **Stage Preview** — Scrub or play all 10 animated scene templates at exact `16:9` or `9:16` with word-by-word captions, 2-second Short hook banners, and a Shorts UI safe-zone overlay.
-- **Editor** — Change headlines, stats, narration, `voice_style`, `short_hook`, sources, and upload real screenshots.
-- **Export** — Download `episode.json`, `youtube_meta.txt`, and `brief.md`, audition the `Fenrir` voice server-side, and copy Termux commands.
+Open `http://localhost:3000` to inspect scenes, edit narration, and preview `16:9` / `9:16` layouts in the browser.
 
 ---
 
-## Pipeline Files Explained (Plain English)
-- `docs/ARCHITECTURE.md` — Permanent notes on budgets, YouTube rules, audio, and roadmap.
-- `schemas/episode.schema.json` — The single locked field contract shared by the web app, prompt, and renderer.
-- `pipeline/01_validate.mjs` — Checks that every claim cites a real source, bans fluff intros, and enforces retention rules.
-- `pipeline/02_audio.py` — Generates narration (`Fenrir` cached with SHA-256 → `edge-tts>=7.4.3` fallback → optional `Kokoro-82M`), procedural micro-SFX, and one continuous `-14 LUFS` audio master.
-- `pipeline/03_assets.mjs` — Collects free, legal supporting visuals from NASA (public domain), Wikimedia Commons, optional Pixabay (`PIXABAY_API_KEY`), and your local `episodes/<id>/assets/` screenshots into `licenses.json`.
-- `pipeline/04_build_scene.mjs` — Compiles each of the 10 scenes into a standalone **HyperFrames** HTML page driven deterministically by `templates/_core/stage3d.js`.
-- `pipeline/05_stitch_mix.mjs` — Joins rendered video chunks losslessly, adds optional ducked background music if `templates/music/bed.mp3` exists, muxes the single audio master, extracts tagged `9:16` Shorts, and writes `youtube_meta.txt`.
-- `pipeline/06_qa_gate.mjs` — Checks final resolution, audio/video sync (drift ≤ 0.6s), black frames, and long silences.
+## Key Files
+- `pipeline/01_validate.mjs` — Validates schema, sources, fluff intros, variety, and originality.
+- `pipeline/02_audio.py` — `v7-crisp-prosody` narration (Kokoro-82M / Edge-TTS>=7.4.3 / Gemini), silence tightening, micro-SFX, `-14 LUFS` master.
+- `pipeline/02b_ingest_broll.py` & `02c_fetch_urls.py` — Real-footage downloader and smart slicer.
+- `pipeline/03_assets.mjs` — Free stock media collector (NASA, Wikimedia Commons, Openverse, optional Pixabay/Pexels).
+- `pipeline/04_build_scene.mjs` — Deterministic HyperFrames scene compiler (`_clock` GSAP proxy + auto engine routing).
+- `pipeline/05_stitch_mix.mjs` — Lossless concat / xfade, ducked music (`templates/music/bed.mp3`), `9:16` Shorts extraction, `youtube_meta.txt`.
+- `pipeline/06_qa_gate.mjs` — Final QA gate (resolution, sync drift, black frames, silence).
+- `templates/_core/stickman.js` — Animated stickman, 13 story diagrams, 14 icons, active-word captions.
+- `templates/_core/stage3d.js` — Broadcast dark deterministic 3D perspective stage.
