@@ -218,47 +218,4 @@
       }
     }
   ]
-}T COLLAPSE",
-        "subline": "Inference approaches zero."
-      }
-    },
-    {
-      "id": "s11-control",
-      "type": "chapter_bumper",
-      "duration_sec": 5.6,
-      "source_ids": ["s1", "s3"],
-      "narration": "The future isn't open versus closed. It's who controls the weights, and who can build on top without permission.",
-      "visual_cue": "CONTROL THE WEIGHTS",
-      "anchor_word": "controls",
-      "stickman_pose": "neutral",
-      "icon": "scale",
-      "visual_only": true,
-      "voice_style": "warm, calm, thoughtful, reflective",
-      "export_short": true,
-      "short_hook": "The future is who controls the weights",
-      "sfx": "none",
-      "data": {
-        "headline": "WHO CONTROLS?",
-        "subline": "The real battle."
-      }
-    },
-    {
-      "id": "s12-closing",
-      "type": "tweet_card",
-      "duration_sec": 4.8,
-      "source_ids": ["s1", "s5"],
-      "narration": "The model is just the beginning. The real battle is the ecosystem.",
-      "visual_cue": "ECOSYSTEM",
-      "anchor_word": "ecosystem",
-      "stickman_pose": "thinking",
-      "icon": "lightbulb",
-      "visual_only": true,
-      "voice_style": "warm, reflective, closing, friendly",
-      "sfx": "none",
-      "data": {
-        "headline": "ECOSYSTEM WINS",
-        "subline": "The model is just the beginning."
-      }
-    }
-  ]
 }

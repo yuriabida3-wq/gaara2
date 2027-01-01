@@ -382,7 +382,9 @@ jobs:
             --assets "$ASSETS_DIR" \
             --footage "$FOOTAGE_DIR" \
             --out "out/scene_${ASPECT_TAG}"
-          if [ -f "out/scene_${ASPECT_TAG}/stickman.js" ]; then
+          if grep -q 'data-composition-id="hybrid_' "out/scene_${ASPECT_TAG}/index.html"; then
+            echo "Active renderer: HYBRID (04_build_scene_hybrid.mjs)"
+          elif [ -f "out/scene_${ASPECT_TAG}/stickman.js" ]; then
             echo "Active renderer: STICKMAN (stickman.js bundled)"
           else
             echo "Active renderer: CARDS (stage3d.js bundled)"
