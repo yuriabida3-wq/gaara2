@@ -53,15 +53,19 @@
       "sfx": "impact",
       "transition_in": "zoom",
       "camera_motion": "ken_burns_in",
+      "stickman_pose": "pointing",
       "source_ids": ["s1"],
       "narration": "In 1957, Osama bin Laden was born in Riyadh, Saudi Arabia, into one of the kingdom's wealthiest construction families.",
+      "layers": [
+        { "id": "st_1", "kind": "stickman", "pose": "pointing", "text": "Riyadh · 1957", "at_word": "1957" }
+      ],
       "data": {
         "eyebrow": "1957 · RIYADH, SAUDI ARABIA",
-        "headline": "BORN INTO WEALTH IN 1957",
-        "subline": "Early life and civil engineering studies in Jeddah",
+        "headline": "BORN IN RIYADH · 1957",
+        "subline": "Construction fortune & early years",
         "stat_value": 1957,
-        "stat_label": "Year of birth in Riyadh, Saudi Arabia",
-        "caveat": "Historical record based on Britannica & 9/11 Commission Report"
+        "stat_label": "Riyadh, Saudi Arabia",
+        "caveat": "Historical record: Britannica & 9/11 Commission Report"
       }
     },
     {
@@ -74,11 +78,15 @@
       "sfx": "whoosh",
       "transition_in": "slide",
       "camera_motion": "pan_right",
+      "stickman_pose": "running",
       "source_ids": ["s1", "s2"],
       "narration": "Everything changed after the 1979 Soviet invasion of Afghanistan, when he traveled to Pakistan's border to fund and organize fighters.",
+      "layers": [
+        { "id": "st_2", "kind": "stickman", "pose": "running", "text": "1979 Border", "at_word": "traveled" }
+      ],
       "map_spec": {
         "region": "middle_east",
-        "title": "Riyadh to the Afghan Border (1979–1989)",
+        "title": "Riyadh → Afghan Border (1979–1989)",
         "highlight_countries": ["Saudi Arabia", "Afghanistan", "Pakistan"],
         "pins": [
           { "name": "Riyadh", "label": "Riyadh" },
@@ -92,8 +100,8 @@
       },
       "data": {
         "eyebrow": "SOVIET-AFGHAN WAR",
-        "headline": "THE 1979 TURNING POINT",
-        "subline": "Logistics & funding hubs across the Durand Line"
+        "headline": "1979 BORDER ROUTE",
+        "subline": "Funding & logistics across the Durand Line"
       }
     },
     {
@@ -104,20 +112,24 @@
       "voice_style": "deliberate analytical documentary tone",
       "sfx": "ping",
       "transition_in": "wipe",
+      "stickman_pose": "pointing",
       "source_ids": ["s2"],
       "narration": "By 1988, as Soviet forces withdrew, his network formally established Al-Qaeda to keep transnational fighters connected.",
+      "layers": [
+        { "id": "st_3", "kind": "stickman", "pose": "pointing", "text": "1988 Network", "at_word": "established" }
+      ],
       "flow_spec": {
-        "title": "1988 Organizational Structure",
+        "title": "1988 Transnational Structure",
         "nodes": [
-          { "id": "n1", "label": "Private Funding & Charities" },
-          { "id": "n2", "label": "Maktab al-Khidamat Logistics" },
-          { "id": "n3", "label": "Al-Qaeda Core Formed (1988)", "highlight": true }
+          { "id": "n1", "label": "Gulf Financiers" },
+          { "id": "n2", "label": "Border Logistics" },
+          { "id": "n3", "label": "Al-Qaeda (1988)", "highlight": true }
         ]
       },
       "data": {
         "eyebrow": "PESHAWAR · 1988",
-        "headline": "BUILDING A GLOBAL NETWORK",
-        "subline": "Transition from regional conflict to transnational organization"
+        "headline": "BUILDING A NETWORK",
+        "subline": "Transnational logistics structure"
       }
     },
     {
@@ -128,16 +140,20 @@
       "voice_style": "focused narrative momentum",
       "sfx": "whoosh",
       "transition_in": "slide",
+      "stickman_pose": "running",
       "source_ids": ["s1", "s2"],
       "narration": "After opposing U.S. troops in Saudi Arabia, he moved to Sudan in 1991, lost his citizenship, and returned to Afghanistan in 1996.",
+      "layers": [
+        { "id": "st_4", "kind": "stickman", "pose": "running", "text": "Exile Trail", "at_word": "Sudan" }
+      ],
       "data": {
         "eyebrow": "EXILE & RELOCATION",
-        "headline": "FIVE YEARS IN KHARTOUM",
-        "subline": "Diplomatic pressure forced a return to Afghanistan",
+        "headline": "KHARTOUM → JALALABAD",
+        "subline": "1991–1996 exile route",
         "steps": [
-          { "date": "1991", "title": "Relocates to Khartoum, Sudan", "detail": "Builds infrastructure and commercial networks" },
-          { "date": "1994", "title": "Saudi Citizenship Revoked", "detail": "Assets frozen following opposition statements" },
-          { "date": "1996", "title": "Expelled Back to Afghanistan", "detail": "Arrives in Jalalabad under Taliban protection", "active": true }
+          { "date": "1991", "title": "Khartoum, Sudan", "detail": "Relocation & trade networks" },
+          { "date": "1994", "title": "Citizenship Revoked", "detail": "Saudi status stripped" },
+          { "date": "1996", "title": "Return to Afghanistan", "detail": "Arrives in Jalalabad", "active": true }
         ]
       }
     },
@@ -150,21 +166,25 @@
       "voice_style": "grave, precise documentary cadence",
       "sfx": "riser",
       "transition_in": "fade",
+      "stickman_pose": "thinking",
       "source_ids": ["s2"],
       "narration": "Following the September 11 attacks in 2001, the United States launched a decade-long global intelligence hunt across borders.",
+      "layers": [
+        { "id": "st_5", "kind": "stickman", "pose": "thinking", "text": "3,521 Days", "at_word": "hunt" }
+      ],
       "chart_spec": {
         "kind": "bar",
-        "title": "Years Between Major Turning Points",
+        "title": "Timeline Eras (Years)",
         "items": [
-          { "label": "Soviet-Afghan Era (1979–89)", "value": 10, "max_value": 12, "unit": " yrs" },
-          { "label": "Sudan Exile (1991–96)", "value": 5, "max_value": 12, "unit": " yrs" },
-          { "label": "Post-9/11 Search (2001–11)", "value": 10, "max_value": 12, "unit": " yrs", "highlight": true }
+          { "label": "1979–89 · Afghan War", "value": 10, "max_value": 12, "unit": " yrs" },
+          { "label": "1991–96 · Sudan Exile", "value": 5, "max_value": 12, "unit": " yrs" },
+          { "label": "2001–11 · Global Hunt", "value": 10, "max_value": 12, "unit": " yrs", "highlight": true }
         ]
       },
       "data": {
         "eyebrow": "SEPTEMBER 11, 2001",
-        "headline": "A TEN-YEAR MANHUNT",
-        "subline": "3,521 days between September 11 and May 2011"
+        "headline": "3,521-DAY MANHUNT",
+        "subline": "Global intelligence search across borders"
       }
     },
     {
@@ -176,8 +196,12 @@
       "voice_style": "measured concluding documentary tone",
       "sfx": "impact",
       "transition_in": "zoom",
+      "stickman_pose": "shocked",
       "source_ids": ["s1"],
       "narration": "On May 2, 2011, U.S. special forces located and killed him inside a walled compound in Abbottabad, closing a pivotal chapter.",
+      "layers": [
+        { "id": "st_6", "kind": "stickman", "pose": "shocked", "text": "May 2, 2011", "at_word": "Abbottabad" }
+      ],
       "map_spec": {
         "region": "asia",
         "title": "Abbottabad, Pakistan (May 2, 2011)",
@@ -192,9 +216,9 @@
         ]
       },
       "data": {
-        "eyebrow": "OPERATION NEPTUNE SPEAR",
-        "headline": "MAY 2, 2011 · ABBOTTABAD",
-        "subline": "End of a 10-year search and a major shift in modern history"
+        "eyebrow": "MAY 2, 2011",
+        "headline": "ABBOTTABAD COMPOUND",
+        "subline": "1957–2011 historical timeline closed"
       }
     }
   ]

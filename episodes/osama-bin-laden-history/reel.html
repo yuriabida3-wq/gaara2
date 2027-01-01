@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Osama bin Laden: A Historical Timeline (1957–2011)</title>
+  <title>Osama bin Laden: Stick-Figure Animated History (1957–2011)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0B0E14;
+      background: #090D14;
       color: #F8FAFC;
       font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, -apple-system, sans-serif;
     }
@@ -22,79 +22,74 @@
     window.SCENES = [
       {
         id: 'riyadh_1957',
-        chapter: '01 · ORIGINS',
-        headline: 'BORN IN RIYADH, 1957',
-        subline: 'Construction fortune & civil engineering in Jeddah',
+        yearBadge: '1957 · RIYADH',
+        tag: 'ORIGINS',
         narration: "In 1957, Osama bin Laden was born in Riyadh, Saudi Arabia, into one of the kingdom's wealthiest construction families.",
         voice_style: 'measured, calm, authoritative documentary tone',
         dur: 6.5,
-        mode: 'origin',
-        year: 1957,
-        badge: 'DOSSIER · 1957'
+        mode: 'origin'
       },
       {
         id: 'afghan_1979',
-        chapter: '02 · 1979–1989',
-        headline: 'THE 1979 TURNING POINT',
-        subline: 'Soviet invasion reshapes regional mobilization',
+        yearBadge: '1979–1989',
+        tag: 'AFGHAN BORDER',
         narration: "Everything changed after the 1979 Soviet invasion of Afghanistan, when he traveled to Pakistan's border to fund and organize fighters.",
         voice_style: 'clear, steady journalistic pacing',
         dur: 7.5,
-        mode: 'map_afghan',
-        year: 1979,
-        badge: 'ROUTE TRACE'
+        mode: 'afghan'
       },
       {
         id: 'alqaeda_1988',
-        chapter: '03 · 1988',
-        headline: 'BUILDING A NETWORK',
-        subline: 'From border logistics to a transnational structure',
+        yearBadge: '1988 · NETWORK',
+        tag: 'STRUCTURE',
         narration: 'By 1988, as Soviet forces withdrew, his network formally established Al-Qaeda to keep transnational fighters connected.',
         voice_style: 'deliberate analytical documentary tone',
         dur: 7.0,
-        mode: 'network',
-        year: 1988,
-        badge: 'STRUCTURAL SHIFT'
+        mode: 'network'
       },
       {
         id: 'sudan_1991',
-        chapter: '04 · 1991–1996',
-        headline: 'EXILE IN KHARTOUM',
-        subline: 'Citizenship revoked (1994) & return to Afghanistan (1996)',
+        yearBadge: '1991–1996',
+        tag: 'EXILE TRAIL',
         narration: 'After opposing U.S. troops in Saudi Arabia, he moved to Sudan in 1991, lost his citizenship, and returned to Afghanistan in 1996.',
         voice_style: 'focused narrative momentum',
         dur: 7.5,
-        mode: 'map_exile',
-        year: 1991,
-        badge: 'TIMELINE · 5 YRS'
+        mode: 'exile'
       },
       {
         id: 'manhunt_2001',
-        chapter: '05 · 2001–2011',
-        headline: 'A TEN-YEAR MANHUNT',
-        subline: '3,521 days between September 11 and May 2011',
+        yearBadge: '2001–2011',
+        tag: '3,521 DAYS',
         narration: 'Following the September 11 attacks in 2001, the United States launched a decade-long global intelligence hunt across borders.',
         voice_style: 'grave, precise documentary cadence',
         dur: 7.5,
-        mode: 'metrics',
-        year: 2001,
-        badge: '3,521 DAYS'
+        mode: 'manhunt'
       },
       {
         id: 'abbottabad_2011',
-        chapter: '06 · MAY 2011',
-        headline: 'MAY 2, 2011 · ABBOTTABAD',
-        subline: 'End of a 10-year search and a defining historical chapter',
+        yearBadge: 'MAY 2, 2011',
+        tag: 'ABBOTTABAD',
         narration: 'On May 2, 2011, U.S. special forces located and killed him inside a walled compound in Abbottabad, closing a pivotal chapter.',
         voice_style: 'measured concluding documentary tone',
         dur: 7.0,
-        mode: 'finale_timeline',
-        year: 2011,
-        badge: '1957 – 2011'
+        mode: 'compound'
       }
     ];
 
     (function () {
+      if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+          const rad = Math.min(Number(Array.isArray(r) ? r[0] : r) || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+          this.moveTo(x + rad, y);
+          this.arcTo(x + w, y, x + w, y + h, rad);
+          this.arcTo(x + w, y + h, x, y + h, rad);
+          this.arcTo(x, y + h, x, y, rad);
+          this.arcTo(x, y, x + w, y, rad);
+          this.closePath();
+          return this;
+        };
+      }
+
       const STARTS = {};
       const DURS = {};
       window.TOTAL = 0;
@@ -116,210 +111,993 @@
       window.D = (id) => DURS[id] || 6.5;
 
       const PAL = {
-        bg: '#0B0E14',
-        surface: '#121824',
-        surfaceAlt: '#192233',
-        border: 'rgba(241,245,249,0.13)',
-        text: '#F8FAFC',
+        bg: '#090D14',
+        skyTop: '#0B1220',
+        skyBot: '#131C2E',
+        surface: '#151E2E',
+        ink: '#F8FAFC',
         muted: '#94A3B8',
         amber: '#F59E0B',
+        gold: '#FACC15',
         cyan: '#38BDF8',
-        crimson: '#F43F5E'
-      };
-
-      // Geographic reference polygons (lon, lat) for crisp Middle East / NE Africa / South Asia framing
-      const LANDMASSES = [
-        // Arabian Peninsula
-        [[34.8,29.5],[39.0,32.0],[46.5,30.0],[50.5,26.2],[56.3,25.2],[59.8,22.5],[53.0,16.5],[43.4,12.6],[40.0,19.5],[36.5,26.0]],
-        // Northeast Africa (Egypt / Sudan / Horn)
-        [[25.0,31.5],[32.6,31.2],[36.0,22.5],[38.5,18.0],[43.2,11.6],[35.0,5.0],[24.0,9.0],[22.0,22.0]],
-        // Iran / Plateau
-        [[44.2,39.2],[48.5,38.4],[54.0,37.4],[60.8,36.2],[61.5,25.3],[56.4,27.0],[50.2,30.0],[46.0,34.5]],
-        // Afghanistan
-        [[60.8,35.6],[65.5,37.4],[71.5,38.4],[74.5,37.0],[71.0,34.0],[66.4,29.8],[61.2,29.9]],
-        // Pakistan
-        [[61.5,25.2],[66.4,29.8],[71.0,34.0],[74.8,36.2],[75.5,32.5],[71.0,27.5],[67.2,24.8]]
-      ];
-
-      const CITIES = {
-        riyadh: { lon: 46.67, lat: 24.71, label: 'Riyadh' },
-        jeddah: { lon: 39.19, lat: 21.48, label: 'Jeddah' },
-        khartoum: { lon: 32.56, lat: 15.50, label: 'Khartoum' },
-        peshawar: { lon: 71.52, lat: 34.01, label: 'Peshawar' },
-        kabul: { lon: 69.21, lat: 34.55, label: 'Kabul' },
-        jalalabad: { lon: 70.45, lat: 34.43, label: 'Jalalabad' },
-        abbottabad: { lon: 73.22, lat: 34.17, label: 'Abbottabad' }
+        crimson: '#F43F5E',
+        emerald: '#10B981',
+        sand: '#D97706'
       };
 
       function clamp01(v) { return Math.max(0, Math.min(1, Number(v) || 0)); }
       function easeOutCubic(t) { const x = clamp01(t); return 1 - Math.pow(1 - x, 3); }
       function easeInOut(t) { const x = clamp01(t); return x * x * (3 - 2 * x); }
-      function easeOutBack(t) { const x = clamp01(t) - 1; return 1 + 2.75 * x * x * x + 1.75 * x * x; }
-
-      function wrapLines(ctx, text, maxW, maxLines) {
-        const words = String(text || '').split(/\s+/).filter(Boolean);
-        const lines = [];
-        let line = '';
-        for (const w of words) {
-          const test = line ? line + ' ' + w : w;
-          if (ctx.measureText(test).width > maxW && line) {
-            lines.push(line);
-            line = w;
-            if (lines.length >= maxLines) break;
-          } else {
-            line = test;
-          }
-        }
-        if (line && lines.length < maxLines) lines.push(line);
-        return lines;
+      function easeOutBack(t, s) {
+        const k = s === undefined ? 1.75 : s;
+        const x = clamp01(t) - 1;
+        return 1 + (k + 1) * x * x * x + k * x * x;
       }
 
-      function drawBadge(ctx, x, y, text, t, delay) {
-        if (!text) return;
-        const p = clamp01((t - delay) / 0.42);
-        if (p <= 0.01) return;
-        const sc = easeOutBack(p);
-        const bob = Math.sin(t * 2.5) * 3;
+      // Reusable expressive stick-figure puppeteer (double-stroke ink + animated joints, blinking, accessories, speaking)
+      function drawStickman(ctx, x, y, sc, t, opts) {
+        const o = opts || {};
+        const pose = o.pose || 'idle';
+        const dir = o.dir === -1 ? -1 : 1;
+        const ink = o.ink || PAL.ink;
+        const halo = o.halo || '#090D14';
+        const accent = o.accent || PAL.amber;
+        const headFill = o.headFill || '#131C2E';
+        const prop = o.prop || '';
+        const hat = o.hat || '';
+        const walkPhase = o.walkPhase !== undefined ? o.walkPhase : t * 7.5;
+        const speaking = Boolean(o.speaking);
+        const blink = ((t + (o.blinkOff || 0)) % 3.2) > 3.04;
+
+        let bounce = Math.sin(t * 3.0 + (o.phase || 0)) * 3.5;
+        if (pose === 'walk' || pose === 'run') {
+          bounce = Math.abs(Math.sin(walkPhase)) * (pose === 'run' ? -11 : -6);
+        } else if (pose === 'rappel') {
+          bounce = Math.sin(t * 6) * 2;
+        }
+
         ctx.save();
-        ctx.translate(x, y + bob);
-        ctx.rotate(-0.03);
-        ctx.scale(sc, sc);
-        ctx.font = '800 22px "JetBrains Mono", monospace';
-        const w = Math.max(150, ctx.measureText(text).width + 38);
-        const h = 44;
+        ctx.translate(x, y + bounce);
+        ctx.scale(sc * dir, sc);
+
+        // Ground shadow
+        if (!o.noShadow) {
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.beginPath();
+          ctx.ellipse(0, 126 - bounce * 0.45, 42, 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        function strokeSkeleton(lw, col) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = lw;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          // Legs
+          ctx.beginPath();
+          if (pose === 'walk' || pose === 'run') {
+            const amp = pose === 'run' ? 28 : 20;
+            const st = Math.sin(walkPhase) * amp;
+            const liftA = Math.max(0, -Math.cos(walkPhase) * 14);
+            const liftB = Math.max(0, Math.cos(walkPhase) * 14);
+            ctx.moveTo(0, 52);
+            ctx.lineTo(-14 + st * 0.5, 86 - liftA * 0.4);
+            ctx.lineTo(-22 + st, 118 - liftA);
+            ctx.moveTo(0, 52);
+            ctx.lineTo(14 - st * 0.5, 86 - liftB * 0.4);
+            ctx.lineTo(22 - st, 118 - liftB);
+          } else if (pose === 'duck') {
+            ctx.moveTo(0, 54);
+            ctx.lineTo(-26, 86);
+            ctx.lineTo(-18, 118);
+            ctx.moveTo(0, 54);
+            ctx.lineTo(26, 86);
+            ctx.lineTo(18, 118);
+          } else if (pose === 'rappel') {
+            ctx.moveTo(0, 50);
+            ctx.lineTo(-22, 82);
+            ctx.lineTo(-14, 116);
+            ctx.moveTo(0, 50);
+            ctx.lineTo(20, 76);
+            ctx.lineTo(30, 108);
+          } else if (pose === 'seated') {
+            ctx.moveTo(0, 50);
+            ctx.lineTo(34, 58);
+            ctx.lineTo(38, 106);
+            ctx.moveTo(0, 50);
+            ctx.lineTo(24, 64);
+            ctx.lineTo(26, 108);
+          } else {
+            ctx.moveTo(0, 52);
+            ctx.lineTo(-20, 118);
+            ctx.moveTo(0, 52);
+            ctx.lineTo(20, 118);
+          }
+          ctx.stroke();
+
+          // Torso
+          ctx.beginPath();
+          const lean = pose === 'run' ? 12 : pose === 'duck' ? 18 : pose === 'point' ? 6 : 0;
+          ctx.moveTo(lean, -16);
+          ctx.lineTo(0, 52);
+          ctx.stroke();
+
+          // Arms
+          ctx.beginPath();
+          if (pose === 'point') {
+            const p = Math.sin(t * 5) * 4;
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(-26, 26);
+            ctx.lineTo(-16, 48);
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(38, -14 + p);
+            ctx.lineTo(72, -26 + p);
+          } else if (pose === 'present') {
+            const wave = Math.sin(t * 4) * 5;
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(-34, -18 + wave);
+            ctx.lineTo(-48, -42 + wave);
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(38, -14 - wave);
+            ctx.lineTo(64, -28 - wave);
+          } else if (pose === 'give') {
+            const reach = 18 + Math.sin(t * 3.5) * 4;
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(32, 10);
+            ctx.lineTo(54 + reach * 0.3, 4);
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(-22, 24);
+            ctx.lineTo(-12, 46);
+          } else if (pose === 'receive') {
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(-26, 22);
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(38, 12);
+            ctx.lineTo(58, 4);
+          } else if (pose === 'walk' || pose === 'run') {
+            const sw = Math.sin(walkPhase) * 24;
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(-18 - sw * 0.5, 24);
+            ctx.lineTo(-22 - sw, 46);
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(20 + sw * 0.5, 24);
+            ctx.lineTo(24 + sw, 46);
+          } else if (pose === 'duck') {
+            ctx.moveTo(lean, 0);
+            ctx.lineTo(-18, 22);
+            ctx.lineTo(-6, -10);
+            ctx.moveTo(lean, 0);
+            ctx.lineTo(30, 14);
+            ctx.lineTo(44, 34);
+          } else if (pose === 'rappel') {
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(-18, -32);
+            ctx.lineTo(-4, -56);
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(28, 12);
+            ctx.lineTo(48, 2);
+          } else if (pose === 'seated') {
+            const typeBob = Math.sin(t * 14) * 3;
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(26, 16);
+            ctx.lineTo(48, 18 + typeBob);
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(18, 22);
+            ctx.lineTo(42, 22 - typeBob);
+          } else {
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(-24, 28);
+            ctx.moveTo(lean, -2);
+            ctx.lineTo(24, 28);
+          }
+          ctx.stroke();
+        }
+
+        strokeSkeleton(15, halo);
+        strokeSkeleton(8, ink);
+
+        // Role sash / tie / vest accent
+        if (!o.plainVest) {
+          const lean = pose === 'run' ? 12 : pose === 'duck' ? 18 : pose === 'point' ? 6 : 0;
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 6.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(lean - 10, -8);
+          ctx.lineTo(lean + 10, -8);
+          ctx.moveTo(lean + 2, -8);
+          ctx.lineTo(lean * 0.5 + 5, 16);
+          ctx.stroke();
+        }
+
+        // Optional props in hands
+        if (prop === 'briefcase') {
+          const sw = (pose === 'walk' || pose === 'run') ? Math.sin(walkPhase) * 24 : 0;
+          const bx = 24 + sw, by = 48;
+          ctx.fillStyle = PAL.amber;
+          ctx.strokeStyle = halo;
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.roundRect(bx - 18, by, 36, 26, 5); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.roundRect(bx - 7, by - 7, 14, 7, 3); ctx.stroke();
+        } else if (prop === 'blueprint') {
+          ctx.save();
+          ctx.translate(64, -18);
+          ctx.rotate(-0.35);
+          ctx.fillStyle = PAL.cyan;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.roundRect(-24, -8, 48, 16, 4); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        } else if (prop === 'crate') {
+          ctx.fillStyle = PAL.gold;
+          ctx.strokeStyle = '#090D14';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(42, -8, 34, 28, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#090D14';
+          ctx.font = '900 18px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('$', 59, 6);
+        } else if (prop === 'lens') {
+          ctx.strokeStyle = PAL.cyan;
+          ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(54, -22, 16, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(56,189,248,0.22)';
+          ctx.fill();
+          ctx.beginPath(); ctx.moveTo(42, -10); ctx.lineTo(28, 6); ctx.stroke();
+        } else if (prop === 'backpack') {
+          ctx.fillStyle = '#475569';
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(-28, -10, 20, 42, 7); ctx.fill(); ctx.stroke();
+        }
+
+        // Head
+        const lean = pose === 'run' ? 12 : pose === 'duck' ? 18 : pose === 'point' ? 6 : 0;
+        ctx.save();
+        ctx.translate(lean * 1.15, -48 + Math.sin(t * 3.5 + (o.phase || 0)) * 2);
+
+        ctx.fillStyle = headFill;
+        ctx.strokeStyle = halo;
+        ctx.lineWidth = 13;
+        ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 6.5;
+        ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Optional headgear (hardhat, helmet, keffiyeh wrap)
+        if (hat === 'hardhat') {
+          ctx.fillStyle = PAL.amber;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, -10, 28, Math.PI, 0);
+          ctx.lineTo(34, -8);
+          ctx.lineTo(-34, -8);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (hat === 'tactical') {
+          ctx.fillStyle = '#1E293B';
+          ctx.strokeStyle = PAL.cyan;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, -8, 29, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          // Night-vision visor bar
+          ctx.fillStyle = PAL.emerald;
+          ctx.fillRect(6, -12, 18, 8);
+        }
+
+        // Eyes
+        ctx.fillStyle = ink;
+        if (blink) {
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(-5, -4); ctx.moveTo(5, -4); ctx.lineTo(14, -4); ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(-8, -5, 3.4, 0, Math.PI * 2);
+          ctx.arc(10, -5, 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Mouth
+        ctx.strokeStyle = accent;
+        ctx.fillStyle = accent;
+        ctx.lineWidth = 3;
+        if (speaking) {
+          ctx.beginPath();
+          ctx.ellipse(2, 11, 7, 3 + Math.abs(Math.sin(t * 19)) * 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(-5, 11);
+          ctx.quadraticCurveTo(2, 14, 9, 11);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawStampBadge(ctx, x, y, text, sub, t, delay, color) {
+        const p = easeOutBack(clamp01((t - delay) / 0.45));
+        if (p <= 0.02) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(p, p);
+        ctx.font = '800 24px "JetBrains Mono", monospace';
+        const w = Math.max(180, ctx.measureText(text).width + 44);
+        const h = sub ? 64 : 46;
+        ctx.fillStyle = 'rgba(11,14,20,0.88)';
+        ctx.strokeStyle = color || PAL.amber;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(0, 0, w, h, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = color || PAL.amber;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 18, sub ? 22 : h / 2);
+        if (sub) {
+          ctx.fillStyle = PAL.muted;
+          ctx.font = '700 16px "JetBrains Mono", monospace';
+          ctx.fillText(sub, 18, 46);
+        }
+        ctx.restore();
+      }
+
+      function drawStickerPill(ctx, cx, cy, label, bg, fg, t, delay, angleDeg) {
+        const p = easeOutBack(clamp01((t - delay) / 0.42));
+        if (p <= 0.02) return;
+        const bob = Math.sin(t * 2.8 + delay * 5) * 3.5;
+        ctx.save();
+        ctx.translate(cx, cy + bob);
+        ctx.rotate(((angleDeg || 0) * Math.PI) / 180);
+        ctx.scale(p, p);
+        ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
+        const w = Math.max(120, ctx.measureText(label).width + 40);
+        const h = 46;
         ctx.shadowColor = 'rgba(0,0,0,0.45)';
         ctx.shadowBlur = 16;
-        ctx.fillStyle = PAL.amber;
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 16); ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.fillStyle = '#0B0E14';
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 13); ctx.fill();
+        ctx.fillStyle = fg || '#090D14';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(text, 0, 1);
+        ctx.fillText(label, 0, 1);
         ctx.restore();
       }
 
-      function drawGeoMap(ctx, x, y, w, h, bounds, pins, arcs, t, title) {
+      // SCENE 1: 1957 RIYADH CONSTRUCTION BOOM (Cranes raising steel beams + hardhat stickman with blueprints + coin stickers)
+      function renderOriginScene(ctx, W, H, isVert, t, dur) {
+        const groundY = isVert ? H * 0.72 : H * 0.78;
+        const baseX = W * 0.5;
+
+        // Desert dunes horizon
+        ctx.fillStyle = '#141B29';
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + 40);
+        ctx.quadraticCurveTo(W * 0.25, groundY - 40, W * 0.55, groundY + 10);
+        ctx.quadraticCurveTo(W * 0.8, groundY - 35, W, groundY + 20);
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ground baseline
+        ctx.strokeStyle = PAL.amber;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+
+        // Giant rolling 1957 skyline watermark
+        const yrP = easeOutCubic(t / 1.1);
+        const yr = Math.round(1900 + 57 * yrP);
+        ctx.fillStyle = 'rgba(245,158,11,0.09)';
+        ctx.font = '900 ' + (isVert ? 260 : 320) + 'px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(yr), W * 0.5, isVert ? H * 0.31 : H * 0.33);
+
+        // Animated rising skyscraper skeleton right of center
+        const bldgX = isVert ? W * 0.48 : W * 0.54;
+        const bldgW = isVert ? 320 : 360;
+        const stories = 6;
+        const storyH = isVert ? 82 : 68;
+        for (let s = 0; s < stories; s++) {
+          const sp = easeOutBack(clamp01((t - 0.25 - s * 0.22) / 0.45));
+          if (sp <= 0.02) continue;
+          const sy = groundY - (s + 1) * storyH;
+          ctx.save();
+          ctx.translate(bldgX + bldgW / 2, sy + storyH / 2);
+          ctx.scale(1, sp);
+          ctx.fillStyle = '#182438';
+          ctx.strokeStyle = PAL.cyan;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(-bldgW / 2, -storyH / 2 + 4, bldgW, storyH - 8, 6); ctx.fill(); ctx.stroke();
+          // Illuminated drafting windows
+          ctx.fillStyle = s % 2 === 0 ? PAL.amber : PAL.cyan;
+          for (let wi = 0; wi < 4; wi++) {
+            ctx.globalAlpha = 0.25 + 0.35 * clamp01(Math.sin(t * 2 + s + wi));
+            ctx.fillRect(-bldgW / 2 + 28 + wi * (bldgW / 4.3), -storyH / 2 + 18, 42, storyH - 36);
+          }
+          ctx.restore();
+        }
+
+        // Animated construction tower crane swinging overhead
+        const craneX = bldgX - 90;
+        const craneTopY = groundY - stories * storyH - 110;
+        const boomAngle = Math.sin(t * 0.9) * 0.04;
+        ctx.strokeStyle = PAL.amber;
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(craneX, groundY); ctx.lineTo(craneX, craneTopY); ctx.stroke();
+        ctx.lineWidth = 3;
+        for (let ry = groundY - 40; ry > craneTopY + 20; ry -= 45) {
+          ctx.beginPath(); ctx.moveTo(craneX - 16, ry); ctx.lineTo(craneX + 16, ry - 30); ctx.stroke();
+        }
         ctx.save();
-        ctx.fillStyle = '#0D1420';
-        ctx.strokeStyle = PAL.border;
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(x, y, w, h, 24); ctx.fill(); ctx.stroke();
-        ctx.clip();
+        ctx.translate(craneX, craneTopY);
+        ctx.rotate(boomAngle);
+        ctx.strokeStyle = PAL.amber;
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(-100, 0); ctx.lineTo(bldgW + 80, 0); ctx.stroke();
+        // Hanging steel beam on cable
+        const hookX = 210 + Math.sin(t * 1.3) * 55;
+        const dropY = 85 + Math.sin(t * 1.7) * 28;
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(hookX, 0); ctx.lineTo(hookX, dropY); ctx.stroke();
+        ctx.fillStyle = PAL.gold;
+        ctx.beginPath(); ctx.roundRect(hookX - 54, dropY, 108, 18, 4); ctx.fill();
+        ctx.restore();
 
-        // Graticule lines
-        ctx.strokeStyle = 'rgba(56,189,248,0.09)';
-        ctx.lineWidth = 1;
-        for (let lon = 20; lon <= 80; lon += 5) {
-          const nx = (lon - bounds.minLon) / (bounds.maxLon - bounds.minLon);
-          const gx = x + nx * w;
-          ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke();
+        // Protagonist stickman in foreground holding blueprint & pointing to rising skyline
+        const manX = isVert ? W * 0.25 : W * 0.26;
+        const manSc = isVert ? 1.75 : 1.55;
+        drawStickman(ctx, manX, groundY - 120 * manSc, manSc, t, {
+          pose: 'point',
+          hat: 'hardhat',
+          prop: 'blueprint',
+          accent: PAL.amber,
+          speaking: t > 0.2 && t < dur - 0.4
+        });
+
+        // Visual sticker callouts (no prose)
+        drawStickerPill(ctx, isVert ? W * 0.7 : W * 0.76, isVert ? groundY - 560 : groundY - 430, 'CONSTRUCTION DYNASTY', PAL.amber, '#090D14', t, 0.55, -3);
+        drawStickerPill(ctx, manX + 10, groundY - 295 * (isVert ? 1.15 : 1.0), 'RIYADH · 1957', PAL.cyan, '#090D14', t, 0.9, 2.5);
+      }
+
+      // SCENE 2: 1979 AFGHAN BORDER MOBILIZATION (Mountain passes + Stickman handover + marching border scouts)
+      function renderAfghanScene(ctx, W, H, isVert, t, dur) {
+        const groundY = isVert ? H * 0.73 : H * 0.79;
+
+        // Upper mini-map strip showing Riyadh -> Peshawar arc cleanly
+        const mapW = isVert ? W - 120 : 560;
+        const mapH = isVert ? 270 : 210;
+        const mapX = isVert ? 60 : W - mapW - 80;
+        const mapY = isVert ? 210 : 120;
+        ctx.save();
+        ctx.fillStyle = 'rgba(19,28,46,0.92)';
+        ctx.strokeStyle = 'rgba(56,189,248,0.35)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(mapX, mapY, mapW, mapH, 20); ctx.fill(); ctx.stroke();
+        const p1 = [mapX + mapW * 0.2, mapY + mapH * 0.7];
+        const p2 = [mapX + mapW * 0.72, mapY + mapH * 0.42];
+        const p3 = [mapX + mapW * 0.86, mapY + mapH * 0.34];
+        const arcP = easeInOut((t - 0.3) / 1.4);
+        ctx.strokeStyle = PAL.amber;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        const steps = 32;
+        for (let i = 0; i <= Math.floor(steps * arcP); i++) {
+          const u = i / steps;
+          const cx = (p1[0] + p2[0]) / 2;
+          const cy = Math.min(p1[1], p2[1]) - 60;
+          const qx = (1 - u) * (1 - u) * p1[0] + 2 * (1 - u) * u * cx + u * u * p2[0];
+          const qy = (1 - u) * (1 - u) * p1[1] + 2 * (1 - u) * u * cy + u * u * p2[1];
+          if (i === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
         }
-        for (let lat = 5; lat <= 45; lat += 5) {
-          const ny = 1 - (lat - bounds.minLat) / (bounds.maxLat - bounds.minLat);
-          const gy = y + ny * h;
-          ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        [[p1, 'RIYADH'], [p2, 'PESHAWAR'], [p3, 'KABUL']].forEach(([pt, lbl], idx) => {
+          const ps = easeOutBack(clamp01((t - 0.2 - idx * 0.4) / 0.35));
+          if (ps <= 0.02) return;
+          ctx.fillStyle = idx === 0 ? PAL.cyan : PAL.amber;
+          ctx.beginPath(); ctx.arc(pt[0], pt[1], 9 * ps, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = PAL.ink;
+          ctx.font = '800 18px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(lbl, pt[0], pt[1] + 26);
+        });
+        ctx.restore();
+
+        // Jagged Hindu Kush mountains rising in background
+        ctx.fillStyle = '#182234';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.lineTo(W * 0.16, groundY - 220);
+        ctx.lineTo(W * 0.35, groundY - 110);
+        ctx.lineTo(W * 0.56, groundY - 290);
+        ctx.lineTo(W * 0.77, groundY - 130);
+        ctx.lineTo(W * 0.92, groundY - 250);
+        ctx.lineTo(W, groundY - 100);
+        ctx.lineTo(W, groundY);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Ground line
+        ctx.strokeStyle = PAL.cyan;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+
+        // Helicopter / armor silhouette crossing border skyline at top-left
+        const heliX = W * 0.15 + ((t * 58) % (W * 0.75));
+        const heliY = isVert ? mapY + mapH + 85 : 210;
+        ctx.save();
+        ctx.translate(heliX, heliY + Math.sin(t * 4) * 5);
+        ctx.fillStyle = '#334155';
+        ctx.beginPath(); ctx.ellipse(0, 0, 38, 14, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(-58, -4, 34, 6);
+        ctx.strokeStyle = PAL.crimson;
+        ctx.lineWidth = 3;
+        const rw = 44 + Math.sin(t * 36) * 20;
+        ctx.beginPath(); ctx.moveTo(-rw, -18); ctx.lineTo(rw, -18); ctx.stroke();
+        ctx.restore();
+
+        // Stick Figure 1: Organizer handing supply crate ($) to Stick Figure 2 walking toward mountains
+        const sc = isVert ? 1.55 : 1.45;
+        const giverX = isVert ? W * 0.25 : W * 0.22;
+        const recvX = isVert ? W * 0.52 : W * 0.44;
+
+        drawStickman(ctx, giverX, groundY - 120 * sc, sc, t, {
+          pose: 'give',
+          prop: 'crate',
+          accent: PAL.amber,
+          speaking: t > 0.2 && t < dur - 0.5
+        });
+
+        drawStickman(ctx, recvX, groundY - 120 * sc, sc, t, {
+          pose: 'receive',
+          dir: -1,
+          prop: 'backpack',
+          accent: PAL.cyan,
+          plainVest: true
+        });
+
+        // Stick Figure 3 walking up mountain pass
+        const marchX = isVert
+          ? W * 0.68 + Math.sin(t * 0.8) * 30
+          : W * 0.68 + ((t * 36) % 140);
+        drawStickman(ctx, marchX, groundY - 102 * sc, sc * 0.85, t, {
+          pose: 'walk',
+          prop: 'backpack',
+          accent: PAL.cyan,
+          plainVest: true,
+          walkPhase: t * 8.5
+        });
+
+        drawStickerPill(ctx, isVert ? W * 0.5 : W * 0.28, groundY - 310, '1979 · FUNDING & LOGISTICS', PAL.amber, '#090D14', t, 0.45, -2);
+      }
+
+      // SCENE 3: 1988 TRANSNATIONAL NETWORK (Central Stickman Commander projecting glowing multi-node network to 6 stickmen)
+      function renderNetworkScene(ctx, W, H, isVert, t, dur) {
+        const cx = W * 0.5;
+        const cy = isVert ? H * 0.49 : H * 0.50;
+        const radX = isVert ? W * 0.34 : W * 0.31;
+        const radY = isVert ? H * 0.22 : H * 0.27;
+
+        // Concentric radar rings behind hub
+        for (let r = 1; r <= 3; r++) {
+          ctx.strokeStyle = 'rgba(56,189,248,0.14)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(cx, cy, radX * (r / 3), radY * (r / 3), 0, 0, Math.PI * 2); ctx.stroke();
         }
 
-        const proj = (lon, lat) => {
-          const nx = (lon - bounds.minLon) / (bounds.maxLon - bounds.minLon);
-          const ny = 1 - (lat - bounds.minLat) / (bounds.maxLat - bounds.minLat);
-          return [x + nx * w, y + ny * h];
-        };
+        const nodeCount = 6;
+        const nodePos = [];
+        for (let i = 0; i < nodeCount; i++) {
+          const ang = (i / nodeCount) * Math.PI * 2 - Math.PI / 2;
+          nodePos.push({
+            x: cx + Math.cos(ang) * radX,
+            y: cy + Math.sin(ang) * radY
+          });
+        }
 
-        // Draw landmass polygons
-        LANDMASSES.forEach((poly, idx) => {
-          ctx.fillStyle = idx >= 3 ? 'rgba(245,158,11,0.13)' : '#182336';
-          ctx.strokeStyle = idx >= 3 ? 'rgba(245,158,11,0.55)' : '#334155';
-          ctx.lineWidth = idx >= 3 ? 2.2 : 1.5;
+        // Animated spokes + traveling gold signal packets
+        nodePos.forEach((np, i) => {
+          const sp = easeOutCubic((t - 0.3 - i * 0.16) / 0.55);
+          if (sp <= 0.01) return;
+          const ex = cx + (np.x - cx) * sp;
+          const ey = cy + (np.y - cy) * sp;
+          ctx.strokeStyle = PAL.cyan;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+
+          if (sp > 0.9) {
+            const pk = (t * 0.75 + i * 0.21) % 1;
+            const px = cx + (np.x - cx) * pk;
+            const py = cy + (np.y - cy) * pk;
+            ctx.fillStyle = PAL.amber;
+            ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+
+        // Cross-links around outer ring
+        const ringP = easeInOut((t - 1.5) / 0.8);
+        if (ringP > 0.02) {
+          ctx.strokeStyle = 'rgba(245,158,11,0.45)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([8, 8]);
           ctx.beginPath();
-          poly.forEach((pt, pi) => {
-            const [px, py] = proj(pt[0], pt[1]);
-            if (pi === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          nodePos.forEach((np, idx) => {
+            if (idx === 0) ctx.moveTo(np.x, np.y); else ctx.lineTo(np.x, np.y);
           });
           ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        });
-
-        // Header bar inside map
-        ctx.fillStyle = 'rgba(11,14,20,0.82)';
-        ctx.fillRect(x, y, w, 64);
-        ctx.fillStyle = PAL.cyan;
-        ctx.font = '800 20px "JetBrains Mono", monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(title, x + 24, y + 39);
-
-        // Animated Bezier arcs + moving tracker dot
-        arcs.forEach((arc, idx) => {
-          const c1 = CITIES[arc.from], c2 = CITIES[arc.to];
-          if (!c1 || !c2) return;
-          const prog = easeInOut((t - 0.55 - idx * 0.65) / 1.15);
-          if (prog <= 0.01) return;
-          const [x1, y1] = proj(c1.lon, c1.lat);
-          const [x2, y2] = proj(c2.lon, c2.lat);
-          const cx = (x1 + x2) / 2;
-          const cy = Math.min(y1, y2) - Math.hypot(x2 - x1, y2 - y1) * 0.24;
-
-          ctx.strokeStyle = arc.color || PAL.cyan;
-          ctx.lineWidth = 4.5;
-          ctx.setLineDash([12, 8]);
-          ctx.beginPath();
-          const steps = 36;
-          const endStep = Math.max(1, Math.floor(steps * prog));
-          let tipX = x1, tipY = y1;
-          for (let s = 0; s <= endStep; s++) {
-            const u = s / steps;
-            const qx = (1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * cx + u * u * x2;
-            const qy = (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * cy + u * u * y2;
-            tipX = qx; tipY = qy;
-            if (s === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
-          }
           ctx.stroke();
           ctx.setLineDash([]);
+        }
 
-          if (prog < 0.99) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath(); ctx.arc(tipX, tipY, 7, 0, Math.PI * 2); ctx.fill();
+        // 6 outer operative stick figures popping into network cells
+        nodePos.forEach((np, i) => {
+          const pop = easeOutBack(clamp01((t - 0.45 - i * 0.18) / 0.4));
+          if (pop <= 0.02) return;
+          ctx.fillStyle = PAL.surface;
+          ctx.strokeStyle = PAL.cyan;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(np.x, np.y, (isVert ? 68 : 64) * pop, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawStickman(ctx, np.x, np.y - 16, (isVert ? 0.56 : 0.52) * pop, t, {
+            pose: i % 2 === 0 ? 'present' : 'idle',
+            dir: np.x < cx ? 1 : -1,
+            noShadow: true,
+            plainVest: true,
+            accent: PAL.cyan,
+            phase: i
+          });
+        });
+
+        // Central commander stickman standing in center hub
+        ctx.fillStyle = 'rgba(245,158,11,0.16)';
+        ctx.strokeStyle = PAL.amber;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(cx, cy, isVert ? 120 : 108, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        const hubSc = isVert ? 1.15 : 1.05;
+        drawStickman(ctx, cx, cy - 26, hubSc, t, {
+          pose: 'present',
+          accent: PAL.amber,
+          noShadow: true,
+          speaking: t > 0.2 && t < dur - 0.4
+        });
+
+        drawStickerPill(ctx, cx, cy - (isVert ? 200 : 175), '1988 · AL-QAEDA NETWORK', PAL.amber, '#090D14', t, 0.35, -1.5);
+      }
+
+      // SCENE 4: 1991–1996 EXILE TRAIL (Walking Stickman with suitcase + Red Stamp ID + Prop Plane to Mountains)
+      function renderExileScene(ctx, W, H, isVert, t, dur) {
+        const groundY = isVert ? H * 0.72 : H * 0.78;
+        const pTotal = clamp01(t / Math.max(1, dur - 0.4));
+
+        // Ground & 3 milestone pylons: 1991 Sudan -> 1994 Revoked -> 1996 Return
+        ctx.strokeStyle = PAL.cyan;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+
+        const marks = [
+          { x: W * 0.2, yr: '1991', lbl: 'KHARTOUM' },
+          { x: W * 0.5, yr: '1994', lbl: 'REVOKED' },
+          { x: W * 0.8, yr: '1996', lbl: 'JALALABAD' }
+        ];
+        marks.forEach((m, idx) => {
+          const hit = pTotal >= idx * 0.28;
+          ctx.fillStyle = hit ? PAL.amber : PAL.surface;
+          ctx.strokeStyle = PAL.amber;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(m.x, groundY, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = hit ? PAL.amber : PAL.muted;
+          ctx.font = '800 22px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(m.yr, m.x, groundY + 42);
+          ctx.fillStyle = PAL.ink;
+          ctx.font = '700 18px "DM Sans", sans-serif';
+          ctx.fillText(m.lbl, m.x, groundY + 68);
+        });
+
+        // Visual 1: Khartoum Palm & Dome on left
+        ctx.fillStyle = '#182438';
+        ctx.beginPath(); ctx.arc(W * 0.18, groundY - 40, 48, Math.PI, 0); ctx.fill();
+        ctx.fillRect(W * 0.18 - 55, groundY - 40, 110, 40);
+
+        // Visual 2: Giant Passport Card getting stamped "REVOKED" mid-scene
+        const cardX = W * 0.5, cardY = isVert ? H * 0.34 : H * 0.33;
+        const cardSc = easeOutBack(clamp01((t - 1.3) / 0.45));
+        if (cardSc > 0.02) {
+          ctx.save();
+          ctx.translate(cardX, cardY);
+          ctx.scale(cardSc, cardSc);
+          ctx.fillStyle = PAL.surface;
+          ctx.strokeStyle = PAL.cyan;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(-140, -90, 280, 180, 18); ctx.fill(); ctx.stroke();
+          // Tiny stickman portrait inside passport
+          ctx.fillStyle = '#0B1220';
+          ctx.beginPath(); ctx.roundRect(-115, -62, 82, 102, 8); ctx.fill();
+          ctx.strokeStyle = PAL.ink; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(-74, -26, 16, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-74, -10); ctx.lineTo(-74, 24); ctx.stroke();
+          ctx.fillStyle = PAL.muted;
+          ctx.fillRect(-14, -46, 104, 12);
+          ctx.fillRect(-14, -22, 84, 10);
+          ctx.fillRect(-14, 2, 92, 10);
+
+          // Red REVOKED stamp slam
+          const stP = easeOutBack(clamp01((t - 2.3) / 0.35), 2.2);
+          if (stP > 0.02) {
+            ctx.rotate(-0.18);
+            ctx.scale(stP, stP);
+            ctx.strokeStyle = PAL.crimson;
+            ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.roundRect(-110, -28, 220, 56, 8); ctx.stroke();
+            ctx.fillStyle = PAL.crimson;
+            ctx.font = '900 32px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('REVOKED', 0, 2);
+          }
+          ctx.restore();
+        }
+
+        // Visual 3: Plane arc flying into Afghan mountain silhouettes on right
+        ctx.fillStyle = '#192336';
+        ctx.beginPath();
+        ctx.moveTo(W * 0.65, groundY);
+        ctx.lineTo(W * 0.78, groundY - 190);
+        ctx.lineTo(W * 0.90, groundY - 110);
+        ctx.lineTo(W, groundY - 210);
+        ctx.lineTo(W, groundY);
+        ctx.closePath();
+        ctx.fill();
+
+        const flyP = easeInOut((t - 3.6) / 2.4);
+        if (flyP > 0.01) {
+          const px = W * 0.42 + flyP * (W * 0.42);
+          const py = (isVert ? H * 0.48 : H * 0.48) - Math.sin(flyP * Math.PI) * 140;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(-0.2 + flyP * 0.35);
+          ctx.fillStyle = PAL.ink;
+          ctx.beginPath();
+          ctx.moveTo(-28, 0); ctx.lineTo(28, -4); ctx.lineTo(36, 0); ctx.lineTo(26, 6); ctx.lineTo(-28, 4); ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = PAL.amber;
+          ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-16, -24); ctx.lineTo(6, -2); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+
+        // Traveling stickman walking briskly across the bottom timeline with briefcase
+        const walkX = W * 0.14 + easeInOut(clamp01(t / (dur * 0.72))) * (W * 0.66);
+        const manSc = isVert ? 1.4 : 1.3;
+        drawStickman(ctx, walkX, groundY - 118 * manSc, manSc, t, {
+          pose: 'walk',
+          prop: 'briefcase',
+          accent: PAL.amber,
+          walkPhase: t * 8,
+          speaking: t > 0.2 && t < dur - 0.5
+        });
+      }
+
+      // SCENE 5: 2001–2011 DECADE MANHUNT (Orbiting Satellite + Radar Beams + Analyst Stickmen + Ducking Target)
+      function renderManhuntScene(ctx, W, H, isVert, t, dur) {
+        const groundY = isVert ? H * 0.73 : H * 0.79;
+
+        // Animated 3,521 DAYS odometer watermark
+        const daysP = easeOutCubic((t - 0.15) / 1.4);
+        const days = Math.round(3521 * daysP);
+        drawStampBadge(ctx, isVert ? 64 : 100, isVert ? 205 : 115, days.toLocaleString() + ' DAYS', 'GLOBAL SEARCH · 2001–2011', t, 0.15, PAL.amber);
+
+        // Orbiting intelligence satellite at top right emitting radar rings
+        const satX = isVert ? W * 0.72 : W * 0.76;
+        const satY = isVert ? 270 : 185;
+        for (let i = 0; i < 3; i++) {
+          const r = 36 + ((t * 60 + i * 48) % 150);
+          ctx.strokeStyle = PAL.cyan;
+          ctx.globalAlpha = Math.max(0.05, 0.65 - (r / 186) * 0.6);
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(satX, satY, r, 0.25 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.save();
+        ctx.translate(satX, satY + Math.sin(t * 2.5) * 6);
+        ctx.rotate(-0.3);
+        ctx.fillStyle = PAL.cyan;
+        ctx.fillRect(-52, -14, 34, 28);
+        ctx.fillRect(18, -14, 34, 28);
+        ctx.fillStyle = PAL.ink;
+        ctx.beginPath(); ctx.roundRect(-16, -12, 32, 24, 6); ctx.fill();
+        ctx.restore();
+
+        // Sweeping searchlight cones from top toward mountain ridge
+        const sweepA = Math.sin(t * 1.9) * 0.35;
+        ctx.save();
+        ctx.translate(satX, satY);
+        ctx.rotate(sweepA);
+        const grad = ctx.createLinearGradient(0, 0, 0, groundY - satY);
+        grad.addColorStop(0, 'rgba(56,189,248,0.28)');
+        grad.addColorStop(1, 'rgba(56,189,248,0.0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-190, groundY - satY);
+        ctx.lineTo(190, groundY - satY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Ground & mountain cave ridge on right
+        ctx.fillStyle = '#182234';
+        ctx.beginPath();
+        ctx.moveTo(W * 0.56, groundY);
+        ctx.lineTo(W * 0.70, groundY - 210);
+        ctx.lineTo(W * 0.86, groundY - 140);
+        ctx.lineTo(W, groundY - 230);
+        ctx.lineTo(W, groundY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = PAL.cyan;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+
+        // Intelligence Analyst Stickman seated at console on left + Detective Stickman with magnifying glass
+        const sc = isVert ? 1.35 : 1.3;
+        const deskX = isVert ? W * 0.22 : W * 0.20;
+        // Glowing console monitor
+        ctx.fillStyle = '#152236';
+        ctx.strokeStyle = PAL.cyan;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(deskX + 52, groundY - 135, 90, 56, 8); ctx.fill(); ctx.stroke();
+        ctx.fillRect(deskX + 35, groundY - 79, 124, 12);
+        ctx.fillRect(deskX + 90, groundY - 67, 14, 67);
+        drawStickman(ctx, deskX - 18, groundY - 108 * sc, sc, t, {
+          pose: 'seated',
+          accent: PAL.cyan,
+          plainVest: true,
+          speaking: t > 0.2 && t < dur - 0.5
+        });
+
+        // Detective stickman scanning center with magnifying lens
+        drawStickman(ctx, isVert ? W * 0.50 : W * 0.46, groundY - 118 * sc, sc, t, {
+          pose: 'point',
+          prop: 'lens',
+          accent: PAL.amber
+        });
+
+        // Evading stickman ducking behind right ridge
+        drawStickman(ctx, isVert ? W * 0.80 : W * 0.78, groundY - 114 * sc, sc * 0.92, t, {
+          pose: 'duck',
+          dir: -1,
+          accent: PAL.crimson
+        });
+      }
+
+      // SCENE 6: MAY 2, 2011 ABBOTTABAD COMPOUND + HELICOPTERS + RAPPELLING STICKMEN + LOCK CROSSHAIR
+      function renderCompoundScene(ctx, W, H, isVert, t, dur) {
+        const groundY = isVert ? H * 0.74 : H * 0.80;
+
+        // Moonlit compound silhouette & perimeter walls
+        const compW = isVert ? W * 0.66 : W * 0.52;
+        const compX = W * 0.5 - compW / 2;
+        const houseW = compW * 0.56;
+        const houseH = isVert ? 240 : 195;
+        const houseX = W * 0.5 - houseW / 2;
+
+        // Outer security wall (high walled compound)
+        const wallH = isVert ? 135 : 108;
+        ctx.fillStyle = '#151E2E';
+        ctx.strokeStyle = PAL.amber;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.roundRect(compX, groundY - wallH, compW, wallH, 8); ctx.fill(); ctx.stroke();
+
+        // Main 3-story inner compound house
+        ctx.fillStyle = '#1D293D';
+        ctx.strokeStyle = PAL.cyan;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(houseX, groundY - houseH, houseW, houseH, 10); ctx.fill(); ctx.stroke();
+        // Compound floor windows
+        ctx.fillStyle = 'rgba(245,158,11,0.35)';
+        for (let f = 0; f < 3; f++) {
+          for (let wi = 0; wi < 3; wi++) {
+            ctx.fillRect(houseX + 26 + wi * (houseW / 3.4), groundY - houseH + 24 + f * (houseH / 3.3), 38, 22);
+          }
+        }
+
+        // Ground baseline
+        ctx.strokeStyle = PAL.amber;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+
+        // Twin helicopters descending cleanly + spotlight cones + spinning rotors
+        const heliApproach = easeOutCubic(clamp01(t / 1.4));
+        const heliConfigs = [
+          { tx: W * 0.34, ty: isVert ? 330 : 190, startX: -120 },
+          { tx: W * 0.68, ty: isVert ? 375 : 225, startX: W + 120 }
+        ];
+        heliConfigs.forEach((hc, hi) => {
+          const hx = hc.startX + (hc.tx - hc.startX) * heliApproach;
+          const hy = hc.ty + Math.sin(t * 4.5 + hi) * 7;
+
+          // Spotlight cone from belly
+          if (heliApproach > 0.6) {
+            const sg = ctx.createLinearGradient(hx, hy + 14, hx, groundY);
+            sg.addColorStop(0, 'rgba(245,158,11,0.28)');
+            sg.addColorStop(1, 'rgba(245,158,11,0.0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath(); ctx.moveTo(hx, hy + 14); ctx.lineTo(hx - 95, groundY); ctx.lineTo(hx + 95, groundY); ctx.closePath(); ctx.fill();
+          }
+
+          ctx.save();
+          ctx.translate(hx, hy);
+          // Fuselage
+          ctx.fillStyle = '#0F172A';
+          ctx.strokeStyle = PAL.cyan;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, 0, 56, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Tail boom
+          ctx.beginPath(); ctx.moveTo(hi === 0 ? -48 : 48, -4); ctx.lineTo(hi === 0 ? -96 : 96, -12); ctx.stroke();
+          // Main rotor blur
+          const rw = 74 + Math.sin(t * 44) * 28;
+          ctx.strokeStyle = PAL.amber;
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-rw, -24); ctx.lineTo(rw, -24); ctx.stroke();
+          ctx.restore();
+
+          // Rappel fast-rope & descending tactical stick figure onto compound roof
+          const ropeP = easeOutCubic(clamp01((t - 1.1 - hi * 0.35) / 1.4));
+          if (ropeP > 0.04) {
+            const roofY = groundY - houseH;
+            const endY = hx > houseX && hx < houseX + houseW ? roofY : groundY;
+            ctx.strokeStyle = '#E2E8F0';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(hx, hy + 20); ctx.lineTo(hx, hy + 20 + (endY - hy - 20) * ropeP); ctx.stroke();
+
+            const opY = hy + 55 + (endY - hy - 145) * ropeP;
+            drawStickman(ctx, hx, opY, isVert ? 0.92 : 0.84, t, {
+              pose: ropeP < 0.92 ? 'rappel' : 'point',
+              hat: 'tactical',
+              accent: PAL.emerald,
+              noShadow: true,
+              speaking: t > 0.3 && t < dur - 0.5
+            });
           }
         });
 
-        // Animated pins + radar ripples
-        pins.forEach((key, idx) => {
-          const c = CITIES[key];
-          if (!c) return;
-          const [px, py] = proj(c.lon, c.lat);
-          const sc = easeOutBack(clamp01((t - 0.22 - idx * 0.35) / 0.42));
-          if (sc <= 0.02) return;
+        // Target crosshair lock pulsing onto compound
+        const lockP = easeOutBack(clamp01((t - 2.2) / 0.5));
+        if (lockP > 0.02) {
+          const lx = W * 0.5, ly = groundY - houseH * 0.5;
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.scale(lockP, lockP);
+          ctx.strokeStyle = PAL.crimson;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-76, 0); ctx.lineTo(-42, 0);
+          ctx.moveTo(42, 0); ctx.lineTo(76, 0);
+          ctx.moveTo(0, -76); ctx.lineTo(0, -42);
+          ctx.moveTo(0, 42); ctx.lineTo(0, 76);
+          ctx.stroke();
+          ctx.restore();
+        }
 
-          const ripple = 14 + ((t * 20 + idx * 6) % 24);
-          ctx.strokeStyle = idx === pins.length - 1 ? PAL.amber : PAL.cyan;
-          ctx.globalAlpha = Math.max(0.08, 0.75 - ((ripple - 14) / 24) * 0.68);
-          ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.arc(px, py, ripple, 0, Math.PI * 2); ctx.stroke();
-          ctx.globalAlpha = 1;
-
-          ctx.fillStyle = idx === pins.length - 1 ? PAL.amber : PAL.cyan;
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(px, py, 10 * sc, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-          ctx.font = '800 22px "DM Sans", sans-serif';
-          const tw = ctx.measureText(c.label).width + 22;
-          const lx = px + 14 + tw > x + w - 16 ? px - tw - 14 : px + 14;
-          ctx.fillStyle = 'rgba(11,14,20,0.92)';
-          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.roundRect(lx, py - 19, tw, 36, 8); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = PAL.text;
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(c.label, lx + 11, py - 1);
-        });
-
-        ctx.restore();
+        // Closing compact timeline strip along top
+        drawStickerPill(ctx, W * 0.5, groundY - houseH - 65, 'MAY 2, 2011 · 1957–2011 CLOSED', PAL.crimson, '#FFFFFF', t, 2.7, -1);
       }
 
       window.seek = function (t) {
@@ -352,245 +1130,42 @@
           }
         }
 
-        // Background + subtle documentary grid & ambient scanline
-        ctx.fillStyle = PAL.bg;
+        // Subtle atmospheric gradient + faint drafting grid
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, PAL.skyTop);
+        bgGrad.addColorStop(1, PAL.bg);
+        ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = 'rgba(148,163,184,0.07)';
-        ctx.lineWidth = 1.5;
-        for (let gx = 0; gx < W; gx += 72) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
-        for (let gy = 0; gy < H; gy += 72) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
 
-        // Top progress bar across the 1957–2011 timeline
+        ctx.strokeStyle = 'rgba(148,163,184,0.06)';
+        ctx.lineWidth = 1.5;
+        for (let gx = 0; gx < W; gx += 80) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+        for (let gy = 0; gy < H; gy += 80) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+        // Top progress bar across the timeline
         const overallP = window.TOTAL > 0 ? clampedT / window.TOTAL : 0;
         ctx.fillStyle = 'rgba(255,255,255,0.08)';
         ctx.fillRect(0, 0, W, 8);
         ctx.fillStyle = PAL.amber;
         ctx.fillRect(0, 0, W * overallP, 8);
 
-        // Smooth scene entry transition
-        const enter = easeOutCubic(localT / 0.38);
+        // Smooth scene entry fade + slide
+        const enter = easeOutCubic(localT / 0.34);
         ctx.save();
         ctx.globalAlpha = enter;
-        ctx.translate(0, (1 - enter) * 26);
 
-        // Header eyebrow + badge
-        const padX = isVert ? 76 : 112;
-        ctx.fillStyle = PAL.amber;
-        ctx.font = '800 ' + (isVert ? 24 : 22) + 'px "JetBrains Mono", monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(active.chapter, padX, isVert ? 120 : 96);
-        drawBadge(ctx, W - padX - 110, isVert ? 114 : 92, active.badge, localT, 0.14);
+        // Minimal floating date stamp (no heavy headline blocks!)
+        drawStampBadge(ctx, isVert ? 64 : 96, isVert ? 92 : 44, active.yearBadge, active.tag, localT, 0.05, PAL.amber);
 
-        // Display headline + subline
-        ctx.fillStyle = PAL.text;
-        ctx.textAlign = 'left';
-        ctx.font = '900 ' + (isVert ? 68 : 66) + 'px "Plus Jakarta Sans", system-ui, sans-serif';
-        const hlLines = wrapLines(ctx, active.headline, W - padX * 2, 2);
-        let hlY = isVert ? 210 : 172;
-        hlLines.forEach((ln, li) => ctx.fillText(ln, padX, hlY + li * (isVert ? 78 : 74)));
-        hlY += hlLines.length * (isVert ? 78 : 74);
+        // Dispatch pure visual stick-figure theater
+        if (active.mode === 'origin') renderOriginScene(ctx, W, H, isVert, localT, dur);
+        else if (active.mode === 'afghan') renderAfghanScene(ctx, W, H, isVert, localT, dur);
+        else if (active.mode === 'network') renderNetworkScene(ctx, W, H, isVert, localT, dur);
+        else if (active.mode === 'exile') renderExileScene(ctx, W, H, isVert, localT, dur);
+        else if (active.mode === 'manhunt') renderManhuntScene(ctx, W, H, isVert, localT, dur);
+        else renderCompoundScene(ctx, W, H, isVert, localT, dur);
 
-        ctx.fillStyle = PAL.muted;
-        ctx.font = '600 ' + (isVert ? 28 : 26) + 'px "DM Sans", sans-serif';
-        wrapLines(ctx, active.subline, W - padX * 2, 2).forEach((ln, li) => ctx.fillText(ln, padX, hlY + 10 + li * 36));
-
-        // Center Stage Geometry
-        const stageX = padX;
-        const stageY = isVert ? 445 : 325;
-        const stageW = W - padX * 2;
-        const stageH = isVert ? 860 : 475;
-
-        if (active.mode === 'origin') {
-          // Rolling year card + animated blueprint grid + Riyadh pin preview
-          const countP = easeOutCubic((localT - 0.1) / 1.1);
-          const yr = Math.round(1900 + (1957 - 1900) * countP);
-          ctx.fillStyle = PAL.surface;
-          ctx.strokeStyle = PAL.border;
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.roundRect(stageX, stageY, stageW, isVert ? 290 : 210, 24); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = PAL.amber;
-          ctx.font = '900 ' + (isVert ? 132 : 108) + 'px "JetBrains Mono", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(String(yr), stageX + stageW / 2, stageY + (isVert ? 168 : 132));
-          ctx.fillStyle = PAL.muted;
-          ctx.font = '700 26px "DM Sans", sans-serif';
-          ctx.fillText('RIYADH, SAUDI ARABIA · CIVIL ENGINEERING ERA', stageX + stageW / 2, stageY + (isVert ? 242 : 182));
-
-          const mapY = stageY + (isVert ? 330 : 235);
-          const mapH = stageH - (isVert ? 330 : 235);
-          drawGeoMap(ctx, stageX, mapY, stageW, mapH, { minLon: 30, maxLon: 58, minLat: 13, maxLat: 33 }, ['riyadh', 'jeddah'], [{ from: 'riyadh', to: 'jeddah', color: PAL.amber }], localT, 'ARABIAN PENINSULA · 1957–1978');
-        } else if (active.mode === 'map_afghan') {
-          drawGeoMap(
-            ctx, stageX, stageY, stageW, stageH,
-            { minLon: 34, maxLon: 77, minLat: 16, maxLat: 39.5 },
-            ['riyadh', 'peshawar', 'kabul'],
-            [{ from: 'riyadh', to: 'peshawar', color: PAL.cyan }, { from: 'peshawar', to: 'kabul', color: PAL.amber }],
-            localT,
-            'GEOPOLITICAL SHIFT · RIYADH → AFGHANISTAN (1979–1989)'
-          );
-        } else if (active.mode === 'network') {
-          // Animated progressive node diagram + ink circle draw-on
-          ctx.fillStyle = PAL.surface;
-          ctx.strokeStyle = PAL.border;
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.roundRect(stageX, stageY, stageW, stageH, 24); ctx.fill(); ctx.stroke();
-
-          const nodes = [
-            { title: '1. PRIVATE FINANCIERS', sub: 'Gulf donors & charitable pipelines', y: stageY + stageH * 0.22, hi: false },
-            { title: '2. MAKTAB AL-KHIDAMAT', sub: 'Logistics & recruitment hub in Peshawar', y: stageY + stageH * 0.50, hi: false },
-            { title: '3. AL-QAEDA FOUNDED (1988)', sub: 'Formalized transnational network', y: stageY + stageH * 0.78, hi: true }
-          ];
-          const boxW = Math.min(stageW - 96, 760);
-          const boxX = stageX + (stageW - boxW) / 2;
-          const boxH = isVert ? 132 : 98;
-
-          // Connecting lines
-          for (let i = 0; i < nodes.length - 1; i++) {
-            const lp = easeOutCubic((localT - 0.35 - i * 0.45) / 0.5);
-            if (lp <= 0.01) continue;
-            const y1 = nodes[i].y + boxH / 2;
-            const y2 = nodes[i + 1].y - boxH / 2;
-            ctx.strokeStyle = PAL.cyan;
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.moveTo(stageX + stageW / 2, y1);
-            ctx.lineTo(stageX + stageW / 2, y1 + (y2 - y1) * lp);
-            ctx.stroke();
-          }
-
-          nodes.forEach((n, idx) => {
-            const p = easeOutBack(clamp01((localT - 0.14 - idx * 0.4) / 0.48));
-            if (p <= 0.02) return;
-            ctx.save();
-            ctx.translate(stageX + stageW / 2, n.y);
-            ctx.scale(p, p);
-            ctx.fillStyle = n.hi ? 'rgba(245,158,11,0.16)' : PAL.surfaceAlt;
-            ctx.strokeStyle = n.hi ? PAL.amber : PAL.cyan;
-            ctx.lineWidth = n.hi ? 3 : 2;
-            ctx.beginPath(); ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 18); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = n.hi ? PAL.amber : PAL.text;
-            ctx.textAlign = 'center';
-            ctx.font = '800 ' + (isVert ? 30 : 25) + 'px "Plus Jakarta Sans", sans-serif';
-            ctx.fillText(n.title, 0, -10);
-            ctx.fillStyle = PAL.muted;
-            ctx.font = '600 ' + (isVert ? 22 : 19) + 'px "DM Sans", sans-serif';
-            ctx.fillText(n.sub, 0, 24);
-            ctx.restore();
-          });
-
-          // Ink underline callout under final node
-          const uP = easeInOut((localT - 1.55) / 0.55);
-          if (uP > 0.01) {
-            ctx.strokeStyle = PAL.amber;
-            ctx.lineWidth = 5;
-            ctx.lineCap = 'round';
-            const uy = nodes[2].y + boxH / 2 + 18;
-            ctx.beginPath();
-            ctx.moveTo(boxX + 40, uy);
-            ctx.lineTo(boxX + 40 + (boxW - 80) * uP, uy);
-            ctx.stroke();
-          }
-        } else if (active.mode === 'map_exile') {
-          drawGeoMap(
-            ctx, stageX, stageY, stageW, stageH,
-            { minLon: 26, maxLon: 75, minLat: 10, maxLat: 38.5 },
-            ['riyadh', 'khartoum', 'jalalabad'],
-            [{ from: 'riyadh', to: 'khartoum', color: PAL.cyan }, { from: 'khartoum', to: 'jalalabad', color: PAL.amber }],
-            localT,
-            'EXILE TRAIL · RIYADH → KHARTOUM (1991) → JALALABAD (1996)'
-          );
-        } else if (active.mode === 'metrics') {
-          // Animated 3,521 day counter + decade bar chart
-          const daysP = easeOutCubic((localT - 0.15) / 1.25);
-          const curDays = Math.round(3521 * daysP);
-          ctx.fillStyle = PAL.surface;
-          ctx.strokeStyle = PAL.border;
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.roundRect(stageX, stageY, stageW, isVert ? 250 : 180, 24); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = PAL.amber;
-          ctx.textAlign = 'center';
-          ctx.font = '900 ' + (isVert ? 104 : 84) + 'px "JetBrains Mono", monospace';
-          ctx.fillText(curDays.toLocaleString() + ' DAYS', stageX + stageW / 2, stageY + (isVert ? 132 : 102));
-          ctx.fillStyle = PAL.muted;
-          ctx.font = '700 24px "DM Sans", sans-serif';
-          ctx.fillText('SEPT 11, 2001  →  MAY 2, 2011', stageX + stageW / 2, stageY + (isVert ? 200 : 150));
-
-          const bars = [
-            { label: '1979–1989 · Soviet-Afghan War', yrs: 10, color: PAL.cyan },
-            { label: '1991–1996 · Sudan Years', yrs: 5, color: PAL.cyan },
-            { label: '2001–2011 · Global Search Era', yrs: 10, color: PAL.amber }
-          ];
-          const chY = stageY + (isVert ? 290 : 205);
-          const chH = stageH - (isVert ? 290 : 205);
-          ctx.fillStyle = PAL.surface;
-          ctx.strokeStyle = PAL.border;
-          ctx.beginPath(); ctx.roundRect(stageX, chY, stageW, chH, 24); ctx.fill(); ctx.stroke();
-
-          bars.forEach((b, idx) => {
-            const p = easeOutCubic((localT - 0.3 - idx * 0.25) / 0.85);
-            const ry = chY + (isVert ? 74 : 52) + idx * (isVert ? 156 : 82);
-            const bw = stageW - 72;
-            ctx.textAlign = 'left';
-            ctx.fillStyle = PAL.text;
-            ctx.font = '700 ' + (isVert ? 27 : 22) + 'px "DM Sans", sans-serif';
-            ctx.fillText(b.label, stageX + 36, ry);
-            ctx.textAlign = 'right';
-            ctx.fillStyle = b.color;
-            ctx.font = '800 ' + (isVert ? 27 : 22) + 'px "JetBrains Mono", monospace';
-            ctx.fillText(Math.round(b.yrs * p) + ' YRS', stageX + stageW - 36, ry);
-            ctx.fillStyle = 'rgba(255,255,255,0.08)';
-            ctx.beginPath(); ctx.roundRect(stageX + 36, ry + 18, bw, isVert ? 32 : 22, 10); ctx.fill();
-            ctx.fillStyle = b.color;
-            ctx.beginPath(); ctx.roundRect(stageX + 36, ry + 18, Math.max(12, bw * (b.yrs / 11) * p), isVert ? 32 : 22, 10); ctx.fill();
-          });
-        } else {
-          // Finale: Full 1957-2011 chronological ladder + Abbottabad focus
-          const steps = [
-            { y: '1957', txt: 'Born in Riyadh, Saudi Arabia' },
-            { y: '1979', txt: 'Travels to Afghan border conflict' },
-            { y: '1988', txt: 'Al-Qaeda formally established' },
-            { y: '1991', txt: 'Relocates to Khartoum, Sudan' },
-            { y: '2001', txt: 'September 11 attacks & global hunt' },
-            { y: '2011', txt: 'Abbottabad raid — May 2, 2011', hi: true }
-          ];
-          const rowH = isVert ? 132 : 74;
-          const lineP = easeOutCubic((localT - 0.1) / 1.1);
-          ctx.strokeStyle = PAL.cyan;
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(stageX + 34, stageY + 34);
-          ctx.lineTo(stageX + 34, stageY + 34 + ((steps.length - 1) * rowH) * lineP);
-          ctx.stroke();
-
-          steps.forEach((st, idx) => {
-            const p = easeOutBack(clamp01((localT - 0.15 - idx * 0.22) / 0.45));
-            if (p <= 0.02) return;
-            const sy = stageY + idx * rowH;
-            ctx.save();
-            ctx.globalAlpha = clamp01(p * 2);
-            ctx.fillStyle = st.hi ? PAL.amber : PAL.surfaceAlt;
-            ctx.strokeStyle = st.hi ? '#FFFFFF' : PAL.cyan;
-            ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.arc(stageX + 34, sy + 34, 13 * p, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-            ctx.fillStyle = st.hi ? 'rgba(245,158,11,0.16)' : PAL.surface;
-            ctx.strokeStyle = st.hi ? PAL.amber : PAL.border;
-            ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.roundRect(stageX + 72, sy, stageW - 72, rowH - 16, 16); ctx.fill(); ctx.stroke();
-
-            ctx.fillStyle = st.hi ? PAL.amber : PAL.cyan;
-            ctx.font = '800 ' + (isVert ? 26 : 21) + 'px "JetBrains Mono", monospace';
-            ctx.textAlign = 'left';
-            ctx.fillText(st.y, stageX + 98, sy + (isVert ? 58 : 39));
-
-            ctx.fillStyle = PAL.text;
-            ctx.font = '700 ' + (isVert ? 28 : 22) + 'px "Plus Jakarta Sans", sans-serif';
-            ctx.fillText(st.txt, stageX + (isVert ? 200 : 185), sy + (isVert ? 58 : 39));
-            ctx.restore();
-          });
-        }
-
-        // Bottom word-synced documentary captions
+        // Crisp synced bottom captions (clean & non-intrusive)
         const words = String(active.narration || '').split(/\s+/).filter(Boolean);
         if (words.length) {
           const perWin = isVert ? 5 : 8;
@@ -598,29 +1173,29 @@
           const wordIdx = Math.min(words.length - 1, Math.floor(frac * words.length));
           const wStart = Math.floor(wordIdx / perWin) * perWin;
           const winWords = words.slice(wStart, wStart + perWin);
-          const capY = isVert ? H - 220 : H - 92;
-          ctx.font = '800 ' + (isVert ? 38 : 33) + 'px "Plus Jakarta Sans", sans-serif';
+          const capY = isVert ? H - 200 : H - 84;
+          ctx.font = '800 ' + (isVert ? 36 : 32) + 'px "Plus Jakarta Sans", sans-serif';
           const joined = winWords.join(' ');
-          const pillW = Math.min(W - 80, ctx.measureText(joined).width + 68);
+          const pillW = Math.min(W - 80, ctx.measureText(joined).width + 64);
 
-          ctx.fillStyle = 'rgba(11,14,20,0.92)';
+          ctx.fillStyle = 'rgba(9,13,20,0.92)';
           ctx.strokeStyle = 'rgba(255,255,255,0.16)';
           ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.roundRect(W / 2 - pillW / 2, capY - 38, pillW, 76, 18); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(W / 2 - pillW / 2, capY - 36, pillW, 72, 18); ctx.fill(); ctx.stroke();
 
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
           let cx = W / 2 - ctx.measureText(joined).width / 2;
           const sw = ctx.measureText(' ').width;
           winWords.forEach((w, wi) => {
-            ctx.fillStyle = wStart + wi === wordIdx ? PAL.amber : PAL.text;
+            ctx.fillStyle = wStart + wi === wordIdx ? PAL.amber : PAL.ink;
             ctx.fillText(w, cx, capY + 2);
             cx += ctx.measureText(w).width + sw;
           });
         }
 
-        // Subtle scene indicator dots
-        const dotY = isVert ? H - 108 : H - 30;
+        // Scene progress pips
+        const dotY = isVert ? H - 96 : H - 26;
         window.SCENES.forEach((_, di) => {
           const dx = W / 2 + (di - (window.SCENES.length - 1) / 2) * 26;
           ctx.fillStyle = di === activeIdx ? PAL.amber : 'rgba(148,163,184,0.35)';
