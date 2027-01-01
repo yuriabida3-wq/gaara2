@@ -1,0 +1,583 @@
+{
+  "id": "how-ai-works-60s",
+  "title": "How AI Actually Works — In 60 Seconds",
+  "slug": "how-ai-works-60s",
+  "topic": "AI & Machine Learning Explained",
+  "format": "short",
+  "accent": "#38BDF8",
+  "style_pack": "blueprint",
+  "visual_engine": "hybrid",
+  "music_mood": "tech_drive",
+  "voice_profile": {
+    "engine": "edge",
+    "voice_id": "en-US-AndrewNeural",
+    "speed": 1.04,
+    "rate": "+4%",
+    "label": "Andrew (Warm Doc)"
+  },
+  "tts_voice": "en-US-AndrewNeural",
+  "voice_mode": "synthetic_disclosed",
+  "storyscript_source": "@episode How AI Actually Works — In 60 Seconds\n@slug how-ai-works-60s\n@topic AI & Machine Learning Explained\n@format short\n@style blueprint\n@voice edge en-US-AndrewNeural speed=1.04\n@music tech_drive\n@thumb AI IS JUST MATH\n@loop What actually happens inside a transformer layer?\n@pov AI is not magic; it is token prediction plus attention weighting at massive scale.\n@comment Which part of AI still feels like magic to you — the attention or the training?\n@source s1 | Attention Is All You Need | Vaswani et al., 2017 | https://arxiv.org/abs/1706.03762 | 2017-06-12\n@source s2 | LLM Fundamentals: Next-Token Prediction | Microsoft Learn | https://learn.microsoft.com/training/modules/fundamentals-generative-ai/3-language-models | 2026-07-21\n\n=== hook [hook_slam, transition:cut, dur:5.0] ===\nCHAPTER: Cold Open\nSOURCE: s1\nVOICE: sharp, curious, slightly skeptical\nSFX: impact\nSAY: AI is not magic. It is a math trick repeated billions of times.\nBG: photo(\"circuit board macro dark blue\")\nHEADLINE: Not Magic. Math.\nSUBLINE: The trick inside every LLM\nSHOW: stat(\"Next Token — Not “Thinking”\") at \"math\"\nDRAW: cross(x:50, y:50, w:28, h:18, label:\"No ghost in the machine\") at \"magic\"\n\n=== tokenize [evidence_pan, transition:slide, dur:7.0] ===\nCHAPTER: Step 1 — Break Language Into Tokens\nSOURCE: s2\nSFX: tick\nSAY: First, your sentence is chopped into tokens — words, sub-words, even punctuation. Each token becomes an ID.\nBG: paper\nSHOW: flow(\"Text → Tokens → IDs\" :: [sentence] \"How AI works\" -> [tokenizer] \"How / AI / works\" -> [vocab] \"1042 / 3801 / 652\") at \"tokens\"\nSHOW: badge(\"Tokens are the model’s alphabet\") at \"ID\"\nDRAW: underline(x:50, y:64, w:44, h:5) at \"ID\"\n\n=== embedding [bench_race, transition:cut, dur:8.0] ===\nCHAPTER: Step 2 — Turn IDs Into Meaning\nSOURCE: s1\nSFX: whoosh\nSAY: Then each ID becomes a vector — a point in a huge space. Similar meanings sit close together.\nBG: grid\nSHOW: chart.bar(\"Embedding Dimensions (illustrative)\" :: Cat=0.82*, Dog=0.79, Car=0.11, Banana=0.08) at \"vector\"\nSHOW: icon(\"brain | Semantic Space\") at \"space\"\nDRAW: circle(x:38, y:42, w:26, h:18, label:\"Similar meaning\") at \"close\"\n\n=== attention [vs_battle, transition:zoom, dur:9.0] ===\nCHAPTER: Step 3 — Attention Weights\nSOURCE: s1\nSFX: riser\nSAY: Attention is the key. The model looks at every token and asks: which other tokens matter most for what comes next?\nBG: slate\nSHOW: flow(\"Self-Attention, Simplified\" :: [query] \"what am I looking for?\" -> [key] \"what do I offer?\" -> [weight] \"how much do I matter?\") at \"Attention\"\nDRAW: highlight(x:28, y:38, w:18, h:10, label:\"High weight\") at \"matter\"\nDRAW: highlight(x:62, y:38, w:18, h:10, label:\"Low weight\") at \"next\"\nCAVEAT: Real models use multiple attention heads in parallel, not one flat weight.\n\n=== feedforward [terminal_demo, transition:wipe, dur:7.0] ===\nCHAPTER: Step 4 — Feed-Forward Layers\nSOURCE: s1\nSFX: ping\nSAY: The weighted signal passes through feed-forward layers. This is where patterns get transformed — layer by layer.\nBG: blueprint\nSHOW: timeline(\"Layer 1: Raw tokens | Layer 6: Phrase patterns | Layer 12: Abstract relationships | Output: Next-token distribution\") at \"layers\"\nSHOW: icon(\"gear | Pattern Transform\") at \"transformed\"\nDRAW: arrow(x:20, y:70, w:58, h:8, label:\"Signal travels deeper\") at \"layer\"\n\n=== output [big_stat, transition:cut, dur:8.0] ===\nCHAPTER: Step 5 — Predict the Next Token\nSOURCE: s2\nSFX: chime\nSAY: Finally, the last layer outputs probabilities. The highest probability token gets picked. Then the loop repeats.\nBG: style\nSHOW: chart.bar(\"Next-Token Probabilities (illustrative)\" :: \"bark\"=0.61*, \"run\"=0.19, \"sleep\"=0.12, \"fly\"=0.08) at \"probabilities\"\nSHOW: stat(\"Pick Top Token → Append → Repeat\") at \"repeats\"\nDRAW: circle(x:50, y:48, w:32, h:20, label:\"Loop\") at \"repeats\"\n\n=== close [headline_zoom, transition:fade, dur:6.0] ===\nCHAPTER: The Takeaway\nSOURCE: s1\nSOURCE: s2\nSFX: chime\nSAY: No ghost. No hidden consciousness. Just tokens, vectors, attention, layers, and a probability loop running at industrial scale.\nBG: paper\nHEADLINE: The Loop Is the Magic\nSUBLINE: Tokens → Vectors → Attention → Layers → Probability\nSHOW: badge(\"It is math all the way down\") at \"math\"\nCAVEAT: “Understanding” is an analogy; the model computes statistical relationships, not human-like comprehension.",
+  "creator_pov": "AI is not magic; it is token prediction plus attention weighting at massive scale.",
+  "community_prompt": "Which part of AI still feels like magic to you — the attention or the training?",
+  "open_loop": "What actually happens inside a transformer layer?",
+  "theme": {
+    "name": "Engineering Blueprint",
+    "mode": "dark",
+    "bg": "#08182E",
+    "surface": "#0E2442",
+    "text": "#F0F9FF",
+    "muted": "#93C5FD",
+    "accent": "#38BDF8",
+    "accent2": "#FDE047",
+    "font_style": "mono",
+    "visual_style": "blueprint"
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "label": "Attention Is All You Need",
+      "publisher": "Vaswani et al., 2017",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "published_at": "2017-06-12"
+    },
+    {
+      "id": "s2",
+      "label": "LLM Fundamentals: Next-Token Prediction",
+      "publisher": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/training/modules/fundamentals-generative-ai/3-language-models",
+      "published_at": "2026-07-21"
+    }
+  ],
+  "packaging": {
+    "title_options": [
+      "How AI Actually Works — In 60 Seconds",
+      "How AI Actually Works — In 60 Seconds: What Most People Miss",
+      "The Real Numbers Behind How AI Actually Works — In 60 Seconds"
+    ],
+    "thumbnail_text": "AI IS JUST MATH",
+    "description": "How AI Actually Works — In 60 Seconds\n\nVisual explainer built in TechPulse Studio with synced maps, charts, and sources.",
+    "tags": [
+      "AI",
+      "&",
+      "Machine",
+      "Learning",
+      "Explained"
+    ],
+    "ai_disclosure_note": "Produced with scripted narration and original visual graphics. Verify numbers and dates before publishing."
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "type": "hook_slam",
+      "duration_sec": 5,
+      "chapter": "Cold Open",
+      "export_short": false,
+      "voice_style": "sharp, curious, slightly skeptical",
+      "sfx": "impact",
+      "source_ids": [
+        "s1"
+      ],
+      "narration": "AI is not magic. It is a math trick repeated billions of times.",
+      "broll_query": "circuit board macro dark blue",
+      "background": {
+        "kind": "photo",
+        "query": "circuit board macro dark blue",
+        "scrim": 0.56
+      },
+      "layers": [
+        {
+          "id": "l_1",
+          "kind": "stat",
+          "text": "Next Token — Not “Thinking”",
+          "at_word": "math",
+          "position": "center"
+        }
+      ],
+      "annotations": [
+        {
+          "id": "ann_1",
+          "shape": "cross",
+          "label": "No ghost in the machine",
+          "x": 50,
+          "y": 50,
+          "w": 28,
+          "h": 18,
+          "at_word": "magic"
+        }
+      ],
+      "camera_motion": "ken_burns_in",
+      "transition_in": "cut",
+      "data": {
+        "eyebrow": "Cold Open",
+        "headline": "Not Magic. Math.",
+        "subline": "The trick inside every LLM"
+      }
+    },
+    {
+      "id": "tokenize",
+      "type": "evidence_pan",
+      "duration_sec": 7,
+      "chapter": "Step 1 — Break Language Into Tokens",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "tick",
+      "source_ids": [
+        "s2"
+      ],
+      "narration": "First, your sentence is chopped into tokens — words, sub-words, even punctuation. Each token becomes an ID.",
+      "background": {
+        "kind": "paper",
+        "scrim": 0.3
+      },
+      "layers": [
+        {
+          "id": "l_1",
+          "kind": "badge",
+          "text": "Tokens are the model’s alphabet",
+          "at_word": "ID",
+          "position": "top_right"
+        }
+      ],
+      "flow_spec": {
+        "title": "Text → Tokens → IDs",
+        "direction": "horizontal",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "How AI works",
+            "icon": "sentence",
+            "highlight": true
+          },
+          {
+            "id": "n2",
+            "label": "How / AI / works",
+            "icon": "tokenizer",
+            "highlight": false
+          },
+          {
+            "id": "n3",
+            "label": "1042 / 3801 / 652",
+            "icon": "vocab",
+            "highlight": false
+          }
+        ],
+        "at_word": "tokens"
+      },
+      "annotations": [
+        {
+          "id": "ann_1",
+          "shape": "underline",
+          "x": 50,
+          "y": 64,
+          "w": 44,
+          "h": 5,
+          "at_word": "ID"
+        }
+      ],
+      "camera_motion": "static",
+      "transition_in": "slide",
+      "data": {
+        "eyebrow": "Step 1 — Break Language Into Tokens",
+        "headline": "Text → Tokens → IDs"
+      }
+    },
+    {
+      "id": "embedding",
+      "type": "bench_race",
+      "duration_sec": 8,
+      "chapter": "Step 2 — Turn IDs Into Meaning",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "whoosh",
+      "source_ids": [
+        "s1"
+      ],
+      "narration": "Then each ID becomes a vector — a point in a huge space. Similar meanings sit close together.",
+      "background": {
+        "kind": "grid",
+        "scrim": 0.3
+      },
+      "layers": [
+        {
+          "id": "l_1",
+          "kind": "icon",
+          "icon": "brain",
+          "text": "Semantic Space",
+          "at_word": "space",
+          "position": "top_right"
+        }
+      ],
+      "chart_spec": {
+        "kind": "bar",
+        "title": "Embedding Dimensions (illustrative)",
+        "items": [
+          {
+            "label": "Cat",
+            "value": 0.82,
+            "highlight": true,
+            "max_value": 0.82
+          },
+          {
+            "label": "Dog",
+            "value": 0.79,
+            "highlight": false,
+            "max_value": 0.82
+          },
+          {
+            "label": "Car",
+            "value": 0.11,
+            "highlight": false,
+            "max_value": 0.82
+          },
+          {
+            "label": "Banana",
+            "value": 0.08,
+            "highlight": false,
+            "max_value": 0.82
+          }
+        ],
+        "at_word": "vector"
+      },
+      "annotations": [
+        {
+          "id": "ann_1",
+          "shape": "circle",
+          "label": "Similar meaning",
+          "x": 38,
+          "y": 42,
+          "w": 26,
+          "h": 18,
+          "at_word": "close"
+        }
+      ],
+      "camera_motion": "static",
+      "transition_in": "cut",
+      "data": {
+        "eyebrow": "Step 2 — Turn IDs Into Meaning",
+        "headline": "Embedding Dimensions (illustrative)",
+        "rows": [
+          {
+            "label": "Cat",
+            "value": 0.82,
+            "max_value": 0.82,
+            "unit": "",
+            "highlight": true
+          },
+          {
+            "label": "Dog",
+            "value": 0.79,
+            "max_value": 0.82,
+            "unit": "",
+            "highlight": false
+          },
+          {
+            "label": "Car",
+            "value": 0.11,
+            "max_value": 0.82,
+            "unit": "",
+            "highlight": false
+          },
+          {
+            "label": "Banana",
+            "value": 0.08,
+            "max_value": 0.82,
+            "unit": "",
+            "highlight": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "attention",
+      "type": "vs_battle",
+      "duration_sec": 9,
+      "chapter": "Step 3 — Attention Weights",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "riser",
+      "source_ids": [
+        "s1"
+      ],
+      "narration": "Attention is the key. The model looks at every token and asks: which other tokens matter most for what comes next?",
+      "background": {
+        "kind": "slate",
+        "scrim": 0.3
+      },
+      "layers": [
+        {
+          "id": "attention_caveat",
+          "kind": "caveat",
+          "text": "Real models use multiple attention heads in parallel, not one flat weight.",
+          "position": "bottom"
+        }
+      ],
+      "flow_spec": {
+        "title": "Self-Attention, Simplified",
+        "direction": "horizontal",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "what am I looking for?",
+            "icon": "query",
+            "highlight": true
+          },
+          {
+            "id": "n2",
+            "label": "what do I offer?",
+            "icon": "key",
+            "highlight": false
+          },
+          {
+            "id": "n3",
+            "label": "how much do I matter?",
+            "icon": "weight",
+            "highlight": false
+          }
+        ],
+        "at_word": "Attention"
+      },
+      "annotations": [
+        {
+          "id": "ann_1",
+          "shape": "highlight",
+          "label": "High weight",
+          "x": 28,
+          "y": 38,
+          "w": 18,
+          "h": 10,
+          "at_word": "matter"
+        },
+        {
+          "id": "ann_2",
+          "shape": "highlight",
+          "label": "Low weight",
+          "x": 62,
+          "y": 38,
+          "w": 18,
+          "h": 10,
+          "at_word": "next"
+        }
+      ],
+      "camera_motion": "static",
+      "transition_in": "zoom",
+      "data": {
+        "eyebrow": "Step 3 — Attention Weights",
+        "headline": "Self-Attention, Simplified",
+        "caveat": "Real models use multiple attention heads in parallel, not one flat weight."
+      }
+    },
+    {
+      "id": "feedforward",
+      "type": "terminal_demo",
+      "duration_sec": 7,
+      "chapter": "Step 4 — Feed-Forward Layers",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "ping",
+      "source_ids": [
+        "s1"
+      ],
+      "narration": "The weighted signal passes through feed-forward layers. This is where patterns get transformed — layer by layer.",
+      "background": {
+        "kind": "blueprint",
+        "scrim": 0.3
+      },
+      "layers": [
+        {
+          "id": "l_1",
+          "kind": "timeline",
+          "text": "Key Timeline",
+          "at_word": "layers",
+          "meta": {
+            "raw_steps": "Layer 1: Raw tokens | Layer 6: Phrase patterns | Layer 12: Abstract relationships | Output: Next-token distribution"
+          }
+        },
+        {
+          "id": "l_2",
+          "kind": "icon",
+          "icon": "gear",
+          "text": "Pattern Transform",
+          "at_word": "transformed",
+          "position": "top_right"
+        }
+      ],
+      "annotations": [
+        {
+          "id": "ann_1",
+          "shape": "arrow",
+          "label": "Signal travels deeper",
+          "x": 20,
+          "y": 70,
+          "w": 58,
+          "h": 8,
+          "at_word": "layer"
+        }
+      ],
+      "camera_motion": "static",
+      "transition_in": "wipe",
+      "data": {
+        "eyebrow": "Step 4 — Feed-Forward Layers",
+        "headline": "Feedforward",
+        "steps": [
+          {
+            "date": "Layer 1",
+            "title": "Raw tokens",
+            "detail": "",
+            "active": false
+          },
+          {
+            "date": "Layer 6",
+            "title": "Phrase patterns",
+            "detail": "",
+            "active": false
+          },
+          {
+            "date": "Layer 12",
+            "title": "Abstract relationships",
+            "detail": "",
+            "active": false
+          },
+          {
+            "date": "Output",
+            "title": "Next-token distribution",
+            "detail": "",
+            "active": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "output",
+      "type": "big_stat",
+      "duration_sec": 8,
+      "chapter": "Step 5 — Predict the Next Token",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "chime",
+      "source_ids": [
+        "s2"
+      ],
+      "narration": "Finally, the last layer outputs probabilities. The highest probability token gets picked. Then the loop repeats.",
+      "background": {
+        "kind": "style",
+        "scrim": 0.3
+      },
+      "layers": [
+        {
+          "id": "l_1",
+          "kind": "stat",
+          "text": "Pick Top Token → Append → Repeat",
+          "at_word": "repeats",
+          "position": "center"
+        }
+      ],
+      "chart_spec": {
+        "kind": "bar",
+        "title": "Next-Token Probabilities (illustrative)",
+        "items": [
+          {
+            "label": "\"bark\"",
+            "value": 0.61,
+            "highlight": true,
+            "max_value": 0.61
+          },
+          {
+            "label": "\"run\"",
+            "value": 0.19,
+            "highlight": false,
+            "max_value": 0.61
+          },
+          {
+            "label": "\"sleep\"",
+            "value": 0.12,
+            "highlight": false,
+            "max_value": 0.61
+          },
+          {
+            "label": "\"fly\"",
+            "value": 0.08,
+            "highlight": false,
+            "max_value": 0.61
+          }
+        ],
+        "at_word": "probabilities"
+      },
+      "annotations": [
+        {
+          "id": "ann_1",
+          "shape": "circle",
+          "label": "Loop",
+          "x": 50,
+          "y": 48,
+          "w": 32,
+          "h": 20,
+          "at_word": "repeats"
+        }
+      ],
+      "camera_motion": "static",
+      "transition_in": "cut",
+      "data": {
+        "eyebrow": "Step 5 — Predict the Next Token",
+        "headline": "Next-Token Probabilities (illustrative)",
+        "rows": [
+          {
+            "label": "\"bark\"",
+            "value": 0.61,
+            "max_value": 0.61,
+            "unit": "",
+            "highlight": true
+          },
+          {
+            "label": "\"run\"",
+            "value": 0.19,
+            "max_value": 0.61,
+            "unit": "",
+            "highlight": false
+          },
+          {
+            "label": "\"sleep\"",
+            "value": 0.12,
+            "max_value": 0.61,
+            "unit": "",
+            "highlight": false
+          },
+          {
+            "label": "\"fly\"",
+            "value": 0.08,
+            "max_value": 0.61,
+            "unit": "",
+            "highlight": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "type": "headline_zoom",
+      "duration_sec": 6,
+      "chapter": "The Takeaway",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "chime",
+      "source_ids": [
+        "s1",
+        "s2"
+      ],
+      "narration": "No ghost. No hidden consciousness. Just tokens, vectors, attention, layers, and a probability loop running at industrial scale.",
+      "background": {
+        "kind": "paper",
+        "scrim": 0.3
+      },
+      "layers": [
+        {
+          "id": "l_1",
+          "kind": "badge",
+          "text": "It is math all the way down",
+          "at_word": "math",
+          "position": "top_right"
+        },
+        {
+          "id": "close_caveat",
+          "kind": "caveat",
+          "text": "“Understanding
