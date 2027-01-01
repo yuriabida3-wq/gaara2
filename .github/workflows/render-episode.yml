@@ -59,54 +59,47 @@ on:
         default: ''
         type: string
       tts_engine:
-        description: 'Voice engine (kokoro = most natural free offline voice with emotion & pauses; edge = fast; auto = Gemini -> Kokoro -> Edge)'
+        description: 'Voice engine (edge = free exact word timestamps; kokoro = free offline voice; gemini = optional API key)'
         type: choice
         options:
+          - edge
           - kokoro
           - auto
-          - edge
           - gemini
-        default: 'kokoro'
+        default: 'edge'
       tts_voice:
-        description: 'Voice picker (auto = use episode.json; af_/am_/bf_/bm_ = Kokoro; en-*Neural = Edge; Charon/Fenrir/Puck/Kore = Gemini)'
+        description: 'Voice picker (auto = locked voice_profile in episode.json)'
         type: choice
         options:
           - auto
+          - en-US-AndrewNeural
+          - en-US-GuyNeural
+          - en-US-AvaNeural
+          - en-GB-RyanNeural
+          - en-KE-ChilembaNeural
+          - en-KE-AsiliaNeural
           - am_michael
           - af_heart
-          - af_bella
-          - af_sarah
-          - am_puck
-          - am_fenrir
           - bm_george
-          - bf_emma
-          - en-US-AndrewMultilingualNeural
-          - en-US-AvaMultilingualNeural
-          - en-US-GuyNeural
-          - en-US-AriaNeural
-          - en-GB-RyanNeural
-          - en-GB-SoniaNeural
           - Charon
           - Fenrir
-          - Puck
-          - Kore
-          - Aoede
         default: 'auto'
       edge_tts_rate:
         description: 'Edge-TTS base speaking pace (emotion cues auto-adjust per scene)'
         required: false
-        default: '+4%'
+        default: '+3%'
         type: string
       visual_engine:
-        description: 'Visual style engine (auto follows episode.json theme; stickman/whiteboard/kinetic use zero-API animations)'
+        description: 'Visual style engine (hybrid combines video/photo + maps + charts + sketches + captions)'
         type: choice
         options:
+          - hybrid
           - auto
           - stickman
           - whiteboard
           - kinetic
           - cards
-        default: 'auto'
+        default: 'hybrid'
 
 permissions:
   contents: write
@@ -150,7 +143,7 @@ jobs:
       - name: Install Python TTS stack (edge-tts>=7.4.3 + optional Kokoro-82M / faster-whisper)
         run: |
           pip install --upgrade "edge-tts>=7.4.3" google-genai
-          if [ "${{ inputs.enable_whisper }}" = "true" ]; then
+          if [ "${{ inputs.enable_whisper }}" = "true" ] || [ "${{ inputs.tts_engine }}" = "kokoro" ]; then
             pip install --upgrade faster-whisper
           fi
           if [ "${{ inputs.tts_engine }}" = "kokoro" ] || [ "${{ inputs.tts_engine }}" = "auto" ]; then
@@ -187,30 +180,11 @@ jobs:
             media-v2-${{ inputs.episode_id }}-
             media-v2-
 
-      - name: Gather & download best free B-roll media per target aspect
-        if: inputs.visual_engine != 'stickman' && inputs.visual_engine != 'whiteboard' && inputs.visual_engine != 'kinetic'
+      - name: Gather locked & matched B-roll media per target aspect
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
-          RESOLVED_ENGINE=$(node -e '
-            const fs = require("fs");
-            const ep = JSON.parse(fs.readFileSync("episodes/${{ inputs.episode_id }}/episode.json", "utf8"));
-            const cli = "${{ inputs.visual_engine || 'auto' }}".toLowerCase();
-            if (cli !== "auto") { console.log(cli); process.exit(0); }
-            const ee = String(ep.visual_engine || "auto").toLowerCase();
-            if (ee !== "auto") { console.log(ee); process.exit(0); }
-            const vs = String((ep.theme || {}).visual_style || "").toLowerCase();
-            if (["stickman_minimal","storybook","chalkboard","sketch","paper","whiteboard","kinetic_clean"].includes(vs)) {
-              console.log("stickman");
-            } else {
-              console.log("cards");
-            }
-          ')
-          if [ "$RESOLVED_ENGINE" = "stickman" ] || [ "$RESOLVED_ENGINE" = "whiteboard" ] || [ "$RESOLVED_ENGINE" = "kinetic" ]; then
-            echo "Skipping stock B-roll fetch for pure-visual engine: $RESOLVED_ENGINE"
-            exit 0
-          fi
           ASPECT_LIST=$([ "${{ inputs.aspect }}" = "both" ] && echo "16:9 9:16" || echo "${{ inputs.aspect }}")
           for ASP in $ASPECT_LIST; do
             TAG=$(echo "$ASP" | tr ':' 'x')
@@ -298,7 +272,7 @@ jobs:
           EDGE_TTS_RATE: ${{ inputs.edge_tts_rate || '+4%' }}
           KOKORO_MODEL_PATH: ${{ (inputs.tts_engine == 'kokoro' || inputs.tts_engine == 'auto') && '.cache/kokoro/kokoro-v1.0.onnx' || '' }}
           KOKORO_VOICES_PATH: ${{ (inputs.tts_engine == 'kokoro' || inputs.tts_engine == 'auto') && '.cache/kokoro/voices-v1.0.bin' || '' }}
-          ENABLE_WHISPER: ${{ inputs.enable_whisper && '1' || '0' }}
+          ENABLE_WHISPER: ${{ (inputs.enable_whisper || inputs.tts_engine == 'kokoro') && '1' || '0' }}
         run: |
           python3 pipeline/02_audio.py \
             "episodes/${{ inputs.episode_id }}/episode.json" \

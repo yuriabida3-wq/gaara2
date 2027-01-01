@@ -609,7 +609,19 @@ async function createApp() {
         pool = await queryBrollPool(fallbackQuery, preferVertical, preferVideo, allowNasa, category);
       }
 
-      const chosen = pool.find((c) => !usedUrls.has(c.url)) || pool[0];
+      const queryTokens = primaryQuery
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((w) => w.length >= 3);
+      const ranked = pool
+        .map((c) => {
+          const hay = `${c.title || ''} ${c.author || ''}`.toLowerCase();
+          const hits = queryTokens.filter((t) => hay.includes(t)).length;
+          return { ...c, relevance: queryTokens.length ? Math.round((hits / queryTokens.length) * 100) : 70 };
+        })
+        .sort((a, b) => b.relevance - a.relevance);
+
+      const chosen = ranked.find((c) => !usedUrls.has(c.url)) || ranked[0];
       if (chosen) {
         usedUrls.add(chosen.url);
         results[sceneId] = {
@@ -631,6 +643,90 @@ async function createApp() {
         pexels: Boolean(process.env.PEXELS_API_KEY?.trim()),
       },
     });
+  });
+
+  // Optional user-uploaded asset library (zero uploads required to use built-in studio packs)
+  const LIBRARY_DIR = path.resolve(ROOT_DIR, 'public', 'assets', 'library');
+  const LIBRARY_CATALOG = path.resolve(LIBRARY_DIR, 'catalog.json');
+  const readLibraryCatalog = () => {
+    try {
+      if (!fs.existsSync(LIBRARY_CATALOG)) return [];
+      const parsed = JSON.parse(fs.readFileSync(LIBRARY_CATALOG, 'utf-8'));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+  const writeLibraryCatalog = (items: unknown[]) => {
+    fs.mkdirSync(LIBRARY_DIR, { recursive: true });
+    fs.writeFileSync(LIBRARY_CATALOG, JSON.stringify(items, null, 2), 'utf-8');
+  };
+
+  app.get('/api/library', (_req, res) => {
+    res.json({ assets: readLibraryCatalog() });
+  });
+
+  app.post(
+    '/api/library/upload',
+    express.raw({
+      type: ['image/*', 'video/*', 'audio/*', 'application/octet-stream'],
+      limit: '40mb',
+    }),
+    (req, res) => {
+      if (!Buffer.isBuffer(req.body) || req.body.length < 64) {
+        return res.status(400).json({ error: 'Upload a valid media file.' });
+      }
+      const rawName = typeof req.query.filename === 'string' ? req.query.filename : 'asset.png';
+      const parsed = path.parse(path.basename(rawName));
+      const allowedExt = /\.(png|jpe?g|webp|gif|svg|mp4|webm|mov|mp3|wav|m4a)$/i;
+      const ext = allowedExt.test(parsed.ext) ? parsed.ext.toLowerCase() : '.png';
+      const stem = (parsed.name || 'asset').replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 42) || 'asset';
+      const id = `${stem}-${Date.now().toString(36)}`;
+      const safeFilename = `${id}${ext}`;
+      const dest = path.resolve(LIBRARY_DIR, safeFilename);
+      if (!dest.startsWith(LIBRARY_DIR + path.sep)) {
+        return res.status(400).json({ error: 'Invalid filename.' });
+      }
+      fs.mkdirSync(LIBRARY_DIR, { recursive: true });
+      fs.writeFileSync(dest, req.body);
+      const kind = /\.(mp4|webm|mov)$/i.test(ext) ? 'video' : /\.(mp3|wav|m4a)$/i.test(ext) ? 'audio' : 'image';
+      const category = typeof req.query.category === 'string' ? req.query.category.slice(0, 40) : 'Custom Uploads';
+      const rawTags = typeof req.query.tags === 'string' ? req.query.tags : stem;
+      const tags = rawTags.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 10);
+      const entry = {
+        id,
+        name: parsed.name || id,
+        kind,
+        category,
+        tags,
+        url: `/assets/library/${safeFilename}`,
+        license: 'User-uploaded',
+        created_at: new Date().toISOString().slice(0, 10),
+      };
+      const catalog = readLibraryCatalog();
+      catalog.unshift(entry);
+      writeLibraryCatalog(catalog);
+      return res.json({ ok: true, asset: entry });
+    }
+  );
+
+  app.delete('/api/library/:id', (req, res) => {
+    const id = sanitizeId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Invalid asset id.' });
+    const catalog = readLibraryCatalog() as Array<{ id: string; url?: string }>;
+    const target = catalog.find((a) => a.id === id);
+    if (target?.url?.startsWith('/assets/library/')) {
+      const f = path.resolve(LIBRARY_DIR, path.basename(target.url));
+      if (f.startsWith(LIBRARY_DIR + path.sep) && fs.existsSync(f)) {
+        try {
+          fs.unlinkSync(f);
+        } catch {
+          // ignore
+        }
+      }
+    }
+    writeLibraryCatalog(catalog.filter((a) => a.id !== id));
+    return res.json({ ok: true });
   });
 
   app.post('/api/footage-search', async (req, res) => {

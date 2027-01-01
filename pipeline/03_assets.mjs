@@ -666,6 +666,40 @@ async function main() {
   for (const scene of episode.scenes || []) {
     if (scene.type === 'chapter_bumper' || scene.hero_media?.url) continue;
 
+    // 1. Always honor exact user-locked media first so browser preview == rendered MP4
+    const locked = scene.locked_media;
+    if (locked && locked.locked && locked.url) {
+      const base = path.join(outDir, `bg_${scene.id}`);
+      const isLocal = locked.url.startsWith('/assets/library/') || locked.url.startsWith('/');
+      let pickedLocked = null;
+      if (isLocal) {
+        const localCand = path.resolve(process.cwd(), 'public', locked.url.replace(/^\/+/, ''));
+        if (fs.existsSync(localCand)) {
+          const ext = path.extname(localCand) || (locked.kind === 'video' ? '.mp4' : '.jpg');
+          const destName = `bg_${scene.id}${ext}`;
+          fs.copyFileSync(localCand, path.join(outDir, destName));
+          pickedLocked = { filename: destName, media_type: locked.kind || 'image' };
+        }
+      } else if (/^https?:\/\//i.test(locked.url)) {
+        pickedLocked = await downloadMedia(locked.url, base, locked.kind || 'image');
+      }
+      if (pickedLocked) {
+        sceneManifest[scene.id] = {
+          local_file: pickedLocked.filename,
+          media_type: pickedLocked.media_type,
+          query: locked.query || 'locked',
+          source: locked.source || 'locked',
+          author: locked.label || 'Locked Media',
+          license: locked.license || 'User-selected',
+          title: locked.label || scene.id,
+          locked: true,
+          score: 100,
+        };
+        console.log(`[assets] ${scene.id} <- LOCKED (${pickedLocked.filename})`);
+        continue;
+      }
+    }
+
     const sceneText = `${scene.broll_query || ''} ${scene.data?.headline || ''} ${scene.narration || ''}`;
     const primaryQuery = String(
       scene.broll_query?.trim() || extractKeywords(sceneText, 3) || extractKeywords(fallbackTopic, 2) || fallbackTopic
@@ -675,12 +709,7 @@ async function main() {
       extractKeywords(sceneText, 2) ||
       extractKeywords(fallbackTopic, 2) ||
       episodeCategory ||
-      'technology';
-    const oneWordFallback =
-      extractKeywords(primaryQuery, 1) ||
-      extractKeywords(fallbackTopic, 1) ||
-      episodeCategory ||
-      'technology';
+      '';
     const category = detectPixabayCategory(sceneText) || episodeCategory;
     const allowNasa = SPACE_RE.test(sceneText) || SPACE_RE.test(fallbackTopic);
 
@@ -695,28 +724,33 @@ async function main() {
       const extra2 = await fetchPool(twoWordFallback, limit, preferVertical, preferVideo, allowNasa, category, cacheDir);
       pool = [...pool, ...extra2];
     }
-    if (pool.length === 0 && oneWordFallback && oneWordFallback !== twoWordFallback) {
-      pool = await fetchPool(oneWordFallback, limit, preferVertical, preferVideo, allowNasa, category, cacheDir);
-    }
-    pushToEpisodePool(pool);
 
-    // Append unused episode-level topic candidates behind scene-specific hits as last-resort fallback
-    const candidates = [...pool];
-    for (const epCand of episodePool) {
-      if (!candidates.some((c) => c.url === epCand.url)) {
-        candidates.push({
-          ...epCand,
-          _score: scoreCandidate(epCand, preferVertical, preferVideo) - 18,
-        });
-      }
-    }
+    // Strict noun-overlap check: NEVER inject unrelated random leftovers from episodePool
+    const queryTokens = new Set(
+      primaryQuery
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((w) => w.length >= 3 && !STOP_WORDS.has(w))
+    );
+    const rankedCandidates = pool
+      .map((cand) => {
+        const hay = `${cand.title || ''} ${cand.tags || ''} ${cand.author || ''}`.toLowerCase();
+        let hits = 0;
+        for (const tok of queryTokens) {
+          if (hay.includes(tok)) hits++;
+        }
+        const overlapRatio = queryTokens.size > 0 ? hits / queryTokens.size : 0;
+        return { ...cand, _overlap: overlapRatio, _score: (cand._score || 0) + overlapRatio * 40 };
+      })
+      .filter((cand) => queryTokens.size === 0 || cand._overlap > 0 || cand.source === 'pixabay' || cand.source === 'pexels')
+      .sort((a, b) => b._score - a._score);
 
-    for (const item of candidates.slice(0, 3)) allRecords.push(item);
+    for (const item of rankedCandidates.slice(0, 3)) allRecords.push(item);
 
     let picked = null;
     let pickedMeta = null;
     let tries = 0;
-    for (const cand of candidates) {
+    for (const cand of rankedCandidates) {
       if (usedUrls.has(cand.url)) continue;
       if (tries >= 4) break;
       tries++;
@@ -747,6 +781,8 @@ async function main() {
           pickedMeta._score
         )})`
       );
+    } else {
+      console.log(`[assets] ${scene.id} <- skipped (no strong noun match for "${primaryQuery}"; hybrid graphics will cover cleanly)`);
     }
   }
 

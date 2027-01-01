@@ -772,20 +772,31 @@ def main():
         and Path(os.environ.get("KOKORO_MODEL_PATH", "")).exists()
         and Path(os.environ.get("KOKORO_VOICES_PATH", "")).exists()
     )
+    vp = episode.get("voice_profile") if isinstance(episode.get("voice_profile"), dict) else {}
+    vp_engine = str(vp.get("engine") or "").strip().lower()
+    vp_voice = str(vp.get("voice_id") or "").strip()
+
     preferred_engine = (args.tts_engine or "auto").lower()
+    if preferred_engine == "auto" and vp_engine in ("edge", "kokoro", "gemini"):
+        preferred_engine = vp_engine
 
     cli_voice = (args.tts_voice or "").strip()
     requested_voice = (
         cli_voice
         if cli_voice and cli_voice.lower() != "auto"
-        else str(episode.get("tts_voice") or DEFAULT_KOKORO_VOICE).strip()
+        else (vp_voice or str(episode.get("tts_voice") or DEFAULT_KOKORO_VOICE).strip())
     )
     voices = resolve_voices(requested_voice, fallback_gemini=args.voice)
     episode_kokoro_voice = voices["kokoro"]
     episode_edge_voice = voices["edge"]
     episode_gemini_voice = voices["gemini"]
+    if preferred_engine == "kokoro" and not args.whisper:
+        print(
+            "[audio] WARN: Kokoro selected without --whisper; captions & anchor words will use rough estimates. "
+            "Enable --whisper or switch to edge-tts for exact WordBoundary timings."
+        )
     print(
-        f"[audio] Voice setup: engine={preferred_engine} | requested={requested_voice} "
+        f"[audio] Locked voice setup: engine={preferred_engine} | requested={requested_voice} "
         f"| kokoro={episode_kokoro_voice} (ready={kokoro_ready}) | edge={episode_edge_voice} | gemini={episode_gemini_voice}"
     )
 

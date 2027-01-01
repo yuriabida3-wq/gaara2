@@ -84,10 +84,18 @@ if (episode.voice_mode && !ALLOWED_VOICE_MODES.has(episode.voice_mode)) {
     `Invalid voice_mode "${episode.voice_mode}" (expected "human_only" | "hybrid_intro_outro" | "synthetic_disclosed")`
   );
 }
-if (episode.visual_engine && !['auto', 'cards', 'stickman', 'whiteboard', 'kinetic'].includes(episode.visual_engine)) {
+if (episode.visual_engine && !['auto', 'hybrid', 'cards', 'stickman', 'whiteboard', 'kinetic'].includes(episode.visual_engine)) {
   errors.push(
-    `Invalid visual_engine "${episode.visual_engine}" (expected "auto" | "cards" | "stickman" | "whiteboard" | "kinetic")`
+    `Invalid visual_engine "${episode.visual_engine}" (expected "auto" | "hybrid" | "cards" | "stickman" | "whiteboard" | "kinetic")`
   );
+}
+if (episode.style_pack && !['editorial_news', 'clean_doc', 'paper_sketch', 'chalkboard', 'minimal_editorial', 'blueprint'].includes(episode.style_pack)) {
+  warnings.push(`Unknown style_pack "${episode.style_pack}" — falling back to editorial_news.`);
+}
+if (episode.voice_profile && typeof episode.voice_profile === 'object') {
+  if (episode.voice_profile.engine && !['edge', 'kokoro', 'gemini', 'browser'].includes(episode.voice_profile.engine)) {
+    warnings.push(`Unknown voice_profile.engine "${episode.voice_profile.engine}".`);
+  }
 }
 if (episode.theme && typeof episode.theme === 'object') {
   for (const hexKey of ['bg', 'surface', 'text', 'muted', 'accent', 'accent2']) {

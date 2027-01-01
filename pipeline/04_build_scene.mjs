@@ -9,6 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import { buildHybridSceneHtml } from './04_build_scene_hybrid.mjs';
 
 const models3dPath = path.resolve(process.cwd(), 'templates/_core/models3d.js');
 const sandbox = { globalThis: {} };
@@ -705,6 +706,22 @@ function main() {
       : 'auto';
   const rawTheme = episode.theme && typeof episode.theme === 'object' ? episode.theme : null;
   let effectiveEngine = rawVisualEngine;
+  if (effectiveEngine === 'hybrid' || (effectiveEngine === 'auto' && (episode.style_pack || scene.chart_spec || scene.map_spec || scene.flow_spec || (scene.layers && scene.layers.length)))) {
+    const outDir = path.resolve(args.out);
+    const htmlPath = buildHybridSceneHtml({
+      episode,
+      scene,
+      timingEntry,
+      width,
+      height,
+      duration,
+      isVertical,
+      assetsDir: args.assets ? path.resolve(args.assets) : '',
+      outDir,
+    });
+    console.log(`[build_scene] Compiled hybrid ${scene.id} -> ${htmlPath} (${width}x${height}, ${duration.toFixed(2)}s)`);
+    return;
+  }
   if (!['stickman', 'whiteboard', 'kinetic', 'cards'].includes(effectiveEngine)) {
     const vs = String(rawTheme?.visual_style || '').toLowerCase();
     if (['stickman_minimal', 'storybook', 'chalkboard', 'sketch', 'paper'].includes(vs)) {
