@@ -616,6 +616,10 @@ export function buildHybridSceneHtml({ episode, scene, timingEntry, width, heigh
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: ${width}px; height: ${height}px; overflow: hidden; background: ${sp.bg}; color: ${sp.text}; font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif; }
@@ -627,14 +631,14 @@ export function buildHybridSceneHtml({ episode, scene, timingEntry, width, heigh
 </style>
 </head>
 <body>
-  <div class="stage" id="root" data-composition-id="${compId}" data-duration="${duration.toFixed(3)}">
+  <div class="stage clip" id="root" data-composition-id="${compId}" data-start="0" data-duration="${duration.toFixed(3)}" data-width="${width}" data-height="${height}" data-track-index="1">
     ${bgTag}
     ${bgTag ? '<div class="scrim"></div>' : ''}
     <div class="top">
       <div style="font-family:JetBrains Mono,monospace;font-size:22px;font-weight:700;color:${sp.accent};text-transform:uppercase;letter-spacing:0.14em;">${esc(scene.chapter || '')}</div>
       ${topRightBadge ? `<div style="padding:6px 16px;border-radius:8px;background:${sp.capBg};border:1px solid ${sp.border};color:#FDE047;font-size:18px;font-weight:700;text-transform:uppercase;">${esc(topRightBadge)}</div>` : ''}
     </div>
-    <div style="position:relative;z-index:10;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+    <div id="mainStageContent" style="position:relative;z-index:10;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;">
       ${bodyInner}
     </div>
     ${renderAnnotationsSvg(scene.annotations, sp, words, duration)}
@@ -671,7 +675,35 @@ export function buildHybridSceneHtml({ episode, scene, timingEntry, width, heigh
     renderAt(0);
     window.__renderAt = renderAt;
     window.__timelines = window.__timelines || {};
-    window.__timelines['${compId}'] = { seek: renderAt, time: function(t) { renderAt(t); }, duration: function() { return DURATION; } };
+    if (typeof gsap !== 'undefined' && gsap && typeof gsap.timeline === 'function') {
+      let _lastT = -1;
+      const _clock = {
+        get t() { return _lastT < 0 ? 0 : _lastT; },
+        set t(v) {
+          const next = Math.max(0, Math.min(DURATION, Number(v) || 0));
+          if (Math.abs(next - _lastT) > 0.0001) {
+            _lastT = next;
+            renderAt(next);
+          }
+        }
+      };
+      const tl = gsap.timeline({
+        paused: true,
+        onUpdate: function () { _clock.t = tl.time(); }
+      });
+      tl.fromTo(_clock, { t: 0 }, { t: DURATION, duration: DURATION, ease: 'none' }, 0);
+      tl.fromTo('#mainStageContent', { opacity: 0.85, y: 14 }, { opacity: 1, y: 0, duration: Math.min(0.45, DURATION * 0.2), ease: 'power3.out' }, 0);
+      window.__timelines['${compId}'] = tl;
+    } else {
+      window.__timelines['${compId}'] = {
+        seek: renderAt,
+        time: function(t) { if (typeof t === 'number') renderAt(t); return 0; },
+        progress: function(p) { if (typeof p === 'number') renderAt(p * DURATION); return 0; },
+        duration: function() { return DURATION; },
+        totalDuration: function() { return DURATION; },
+        paused: function() { return true; }
+      };
+    }
   </script>
 </body>
 </html>`;
