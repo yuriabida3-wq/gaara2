@@ -593,7 +593,7 @@ def main() -> None:
                                         break
                                     total += len(chunk)
                                     if total > MAX_REMOTE_BYTES:
-                                        raise ValueError("Remote clip exceeded 35MB limit")
+                                        raise ValueError("Remote clip exceeded 150MB limit")
                                     wf.write(chunk)
                             if tmp_remote.stat().st_size > 16384:
                                 tmp_remote.replace(remote_cached)
@@ -669,10 +669,12 @@ def main() -> None:
     manifest_path.write_text(json.dumps({"aspect": args.aspect, "scenes": manifest_scenes}, indent=2), "utf-8")
     print(f"[footage] Manifest ready with {len(manifest_scenes)} sliced clip(s): {manifest_path}")
     if not manifest_scenes:
-        raise SystemExit(
-            f"[footage] ERROR: No footage clips were made for {ep_path} "
-            f"(mode={args.mode}, aspect={args.aspect}). Check clip entries, source files, and FFmpeg output."
-        )
+        if args.mode == "manual_only" or source_videos:
+            raise SystemExit(
+                f"[footage] ERROR: No footage clips were made for {ep_path} "
+                f"(mode={args.mode}, aspect={args.aspect}). Check clip entries, source files, and FFmpeg output."
+            )
+        print(f"[footage] No local source videos found for {ep_path.parent.name}; continuing without footage bays.")
 
 
 if __name__ == "__main__":

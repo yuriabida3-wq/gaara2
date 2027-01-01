@@ -493,7 +493,14 @@ def synth_kokoro(text: str, out_wav: Path, voice: str = "am_michael", speed: flo
         import soundfile as sf
         from kokoro_onnx import Kokoro
 
-        kokoro = Kokoro(model_path, voices_path)
+        global _KOKORO_CACHE
+        if "_KOKORO_CACHE" not in globals():
+            _KOKORO_CACHE = {}
+        ckey = f"{model_path}|{voices_path}"
+        kokoro = _KOKORO_CACHE.get(ckey)
+        if kokoro is None:
+            kokoro = Kokoro(model_path, voices_path)
+            _KOKORO_CACHE[ckey] = kokoro
         effective_speed = float(speed if speed is not None else DEFAULT_KOKORO_SPEED)
         selected_voice = os.environ.get("KOKORO_VOICE", voice) or "am_michael"
         samples, sr = kokoro.create(
@@ -685,6 +692,8 @@ def main():
         for idx, job in enumerate(audio_jobs):
             text = job["text"]
             cached_wav = job["cached_wav"]
+            if text and job["provider"] == "edge-tts" and cached_wav.exists() and cached_wav.stat().st_size >= 2048:
+                continue
             job["cached_words_file"].unlink(missing_ok=True)
             provider = "silence"
             rel_words: list[dict] = []
@@ -834,10 +843,11 @@ def main():
         )
 
     list_file = out_dir / "concat_audio.txt"
-    list_file.write_text(
-        "\n".join(f"file '{p.resolve()}'" for p in concat_list) + "\n",
-        encoding="utf-8",
-    )
+    escaped_lines = [
+        "file '" + str(p.resolve()).replace("'", "'\\''") + "'"
+        for p in concat_list
+    ]
+    list_file.write_text("\n".join(escaped_lines) + "\n", encoding="utf-8")
 
     raw_master = out_dir / "voice_raw.wav"
     voice_master = out_dir / "voice_master.wav"

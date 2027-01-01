@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       episode_id:
-        description: 'Episode folder name (optimus-vs-figure03, claude-fable-52-review, starship-reusable, helium-vs-opus55, sample-ai-bench)'
+        description: 'Episode folder name (optimus-gen3-football, optimus-vs-figure03, claude-fable-52-review, starship-reusable, helium-vs-opus55, sample-ai-bench)'
         required: true
-        default: 'optimus-vs-figure03'
+        default: 'optimus-gen3-football'
       mode:
         description: 'preview (fast 24fps draft) or render (full 1080p MP4)'
         type: choice
@@ -163,6 +163,7 @@ jobs:
             media-v2-
 
       - name: Gather & download best free B-roll media per target aspect
+        if: inputs.visual_engine != 'stickman' && inputs.visual_engine != 'whiteboard' && inputs.visual_engine != 'kinetic'
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
@@ -241,7 +242,7 @@ jobs:
           name: footage-${{ inputs.episode_id }}
           path: out/footage_*
           retention-days: 1
-          if-no-files-found: error
+          if-no-files-found: ignore
 
       - name: Generate continuous voice master + exact word timings + procedural SFX
         env:

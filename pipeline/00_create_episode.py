@@ -63,7 +63,9 @@ def main():
     parser.add_argument("--episode-id", required=True)
     parser.add_argument("--topic", required=True)
     parser.add_argument("--format", default="long", choices=["long", "short"])
-    parser.add_argument("--accent", default="cyan", choices=["cyan", "red", "amber", "violet"])
+    parser.add_argument("--accent", default="auto")
+    parser.add_argument("--visual-engine", default="auto", choices=["auto", "stickman", "whiteboard", "kinetic", "cards"])
+    parser.add_argument("--format-ref", default="")
     parser.add_argument("--signature-test", default="The Real-World Cost-Per-Task Test")
     parser.add_argument("--notes", default="")
     parser.add_argument("--source-urls", default="")
@@ -80,19 +82,27 @@ def main():
     (out_path.parent / "assets" / "sources").mkdir(parents=True, exist_ok=True)
 
     system_guide = (ROOT / "prompts" / "SCRIPT_TO_JSON.md").read_text(encoding="utf-8")
+    format_block = ""
+    format_slug = slugify(args.format_ref) if args.format_ref.strip() else ""
+    if format_slug:
+        fmt_md = ROOT / "formats" / f"{format_slug}.prompt.md"
+        if fmt_md.exists():
+            format_block = f"\n\nFORMAT BLUEPRINT TO FOLLOW:\n{fmt_md.read_text(encoding='utf-8')}\n"
     urls = [u.strip() for u in re.split(r"[\s,]+", args.source_urls or "") if u.strip().startswith("http")]
 
     prompt = (
-        f"{system_guide}\n\n"
+        f"{system_guide}{format_block}\n\n"
         f"CRITICAL REQUIREMENTS:\n"
         f"- Output strictly valid JSON for an Episode object.\n"
         f"- id and slug MUST both be exactly: {ep_id}\n"
-        f"- format: {args.format}, accent: {args.accent}, backdrop_theme: auto, style_blueprint: ai_grid_farzad, voice_mode: hybrid_intro_outro\n"
+        f"- format: {args.format}, accent: {args.accent}, visual_engine: {args.visual_engine}, backdrop_theme: auto, voice_mode: synthetic_disclosed\n"
+        f"- Pick a fitting dynamic 'theme' object (light paper/cream for explainers, parchment for history, dark only for cinematic/space/cyber).\n"
         f"- signature_test: {args.signature_test}\n"
         f"- is_demo: false\n"
+        f"- Keep narration crisp and natural with NO bloated duration_sec values (roughly word_count / 2.6 + 0.3s).\n"
         f"- Include >= 8 varied scenes (never repeat same type twice in a row), include chapter_bumper (without 3D), include >= 3 scenes with export_short: true.\n"
         f"- Include >= 1 data.caveat, a strong creator_pov, packaging (title_options, thumbnail_text <= 4 words, description, tags, ai_disclosure_note), community_prompt, and real sources[] entries citing the supplied URLs.\n"
-        f"- For every non-bumper scene, set a concise 2-3 word visual broll_query.\n\n"
+        f"- For every scene, include concise visual_cue (1-4 spoken keywords), anchor_word, icon, stickman_pose, and a 2-3 word broll_query.\n\n"
         f"TOPIC: {args.topic}\n"
         f"SOURCE URLS: {', '.join(urls) if urls else 'None provided (cite verifiable public URLs matching topic)'}\n"
         f"NOTES:\n{args.notes or args.topic}\n"
@@ -114,7 +124,16 @@ def main():
     episode["id"] = ep_id
     episode["slug"] = ep_id
     episode.setdefault("format", args.format)
-    episode.setdefault("accent", args.accent)
+    if args.accent != "auto":
+        episode["accent"] = args.accent
+    else:
+        episode.setdefault("accent", "auto")
+    if args.visual_engine != "auto":
+        episode["visual_engine"] = args.visual_engine
+    else:
+        episode.setdefault("visual_engine", "auto")
+    if format_slug:
+        episode["format_ref"] = format_slug
     episode.setdefault("backdrop_theme", "auto")
     episode.setdefault("is_demo", False)
 

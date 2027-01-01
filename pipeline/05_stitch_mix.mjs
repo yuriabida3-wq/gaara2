@@ -59,13 +59,29 @@ function main() {
     return found;
   });
 
+  function probeDuration(filePath, fallback) {
+    try {
+      const out = execFileSync(
+        'ffprobe',
+        ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', filePath],
+        { encoding: 'utf-8' }
+      ).trim();
+      const val = parseFloat(out);
+      return Number.isFinite(val) && val > 0.1 ? val : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
   // 1. Stitch video chunks (lossless copy by default, or subtle xfade dissolve when TRANSITION_MODE=xfade)
   const silentVideo = path.join(outDir, `video_silent_${aspectTag}.mp4`);
   const useXfade = process.env.TRANSITION_MODE === 'xfade' && mp4Files.length >= 2;
   if (useXfade) {
     try {
       const fadeDur = 0.22;
-      const durs = mp4Files.map((_, idx) => Number(timings.scenes?.[idx]?.duration || episode.scenes[idx]?.duration_sec || 4));
+      const durs = mp4Files.map((file, idx) =>
+        probeDuration(file, Number(timings.scenes?.[idx]?.duration || episode.scenes[idx]?.duration_sec || 4))
+      );
       const fInputs = [];
       mp4Files.forEach((f) => fInputs.push('-i', f));
       const filterChain = [];

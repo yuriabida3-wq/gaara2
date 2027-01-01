@@ -66,8 +66,8 @@ for (const field of ['id', 'title', 'slug', 'topic', 'format', 'accent', 'source
 if (!['short', 'long'].includes(episode.format)) {
   errors.push(`Invalid format "${episode.format}" (expected "short" | "long")`);
 }
-if (!['cyan', 'red', 'amber', 'violet'].includes(episode.accent) && !/^#[0-9a-fA-F]{6}$/.test(String(episode.accent || ''))) {
-  errors.push(`Invalid accent "${episode.accent}" (expected cyan|red|amber|violet or #RRGGBB hex)`);
+if (!['auto', 'cyan', 'red', 'amber', 'violet'].includes(episode.accent) && !/^#[0-9a-fA-F]{6}$/.test(String(episode.accent || ''))) {
+  errors.push(`Invalid accent "${episode.accent}" (expected auto|cyan|red|amber|violet or #RRGGBB hex)`);
 }
 if (episode.backdrop_theme && !ALLOWED_BACKDROPS.has(episode.backdrop_theme)) {
   errors.push(

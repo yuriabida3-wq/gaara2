@@ -663,16 +663,25 @@
         const ringPct = clamp01((Number(scene.data.ring_percent || 82)) / 100) * smooth((clamped - 0.1) / 0.95);
         ctx.beginPath(); ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ringPct); ctx.stroke();
 
+        const statText = `${scene.data.stat_prefix || ''}${curVal}${scene.data.stat_suffix || ''}`;
+        const baseStatSize = isVertical ? 112 : 76;
+        const maxStatW = rad * 1.56;
         ctx.fillStyle = theme.text;
-        ctx.font = `700 ${isVertical ? 112 : 76}px ${fontFam}`;
+        ctx.font = `700 ${baseStatSize}px ${fontFam}`;
+        const measuredStatW = ctx.measureText(statText).width;
+        if (measuredStatW > maxStatW && measuredStatW > 0) {
+          const scaledSize = Math.max(isVertical ? 36 : 26, Math.floor(baseStatSize * (maxStatW / measuredStatW)));
+          ctx.font = `700 ${scaledSize}px ${fontFam}`;
+        }
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(`${scene.data.stat_prefix || ''}${curVal}${scene.data.stat_suffix || ''}`, cx, cy);
+        ctx.fillText(statText, cx, cy, maxStatW);
         ctx.restore();
       } else if (scene.type === 'timeline_node' && scene.data?.steps?.length) {
         const steps = scene.data.steps.slice(0, 3);
         const sx = bodyX + 40;
         const ex = bodyX + bodyW - 40;
         const ly = isVertical ? 860 : 410;
+        const stepMaxW = steps.length > 1 ? Math.max(120, (ex - sx) / (steps.length - 1) - 16) : bodyW;
         sketchLine(ctx, sx, ly, ex, ly, beatP, hexToRgba(theme.text, 0.28), 6);
         steps.forEach((st, idx) => {
           const sp = smooth((clamped - (0.25 + idx * 0.28)) / 0.4);
@@ -686,7 +695,7 @@
           ctx.fillStyle = theme.text;
           ctx.font = `700 ${isVertical ? 32 : 24}px ${fontFam}`;
           ctx.textAlign = 'center';
-          ctx.fillText(shortCue(st.title || st.date, 3), nx, ly + 46);
+          ctx.fillText(shortCue(st.title || st.date, 3), nx, ly + 46, stepMaxW);
           ctx.restore();
         });
       } else if (scene.type === 'vs_battle' && scene.data?.left && scene.data?.right) {
@@ -706,10 +715,17 @@
           ctx.fillStyle = theme.text;
           ctx.font = `700 ${isVertical ? 40 : 32}px ${fontFam}`;
           ctx.textAlign = 'center';
-          ctx.fillText(shortCue(item.name, 3), bx + bw / 2, bodyY + 72);
+          ctx.fillText(shortCue(item.name, 3), bx + bw / 2, bodyY + 72, bw - 28);
+          const vsValText = `${item.value}${item.unit || ''}`;
+          const vsBaseSize = isVertical ? 58 : 48;
           ctx.fillStyle = item.winner ? theme.accent : (theme.muted || theme.text);
-          ctx.font = `700 ${isVertical ? 58 : 48}px ${fontFam}`;
-          ctx.fillText(`${item.value}${item.unit || ''}`, bx + bw / 2, bodyY + 148);
+          ctx.font = `700 ${vsBaseSize}px ${fontFam}`;
+          const vsW = ctx.measureText(vsValText).width;
+          if (vsW > bw - 28 && vsW > 0) {
+            const scaledVs = Math.max(24, Math.floor(vsBaseSize * ((bw - 28) / vsW)));
+            ctx.font = `700 ${scaledVs}px ${fontFam}`;
+          }
+          ctx.fillText(vsValText, bx + bw / 2, bodyY + 148, bw - 28);
           ctx.restore();
         });
       } else {
@@ -730,7 +746,7 @@
         ctx.fillStyle = theme.muted || hexToRgba(theme.text, 0.72);
         ctx.font = `600 ${isVertical ? 42 : 28}px ${fontFam}`;
         ctx.textAlign = isVertical ? 'center' : 'left';
-        ctx.fillText(subCue, isVertical ? DW / 2 : 76, isVertical ? 1140 : 548);
+        ctx.fillText(subCue, isVertical ? DW / 2 : 76, isVertical ? 1140 : 548, isVertical ? 1080 : 690);
         ctx.restore();
       }
 

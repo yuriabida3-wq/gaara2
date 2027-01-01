@@ -45,16 +45,32 @@ def main() -> None:
                 "-f",
                 "bv*[height<=1080][ext=mp4]/b[ext=mp4]/b",
                 "--no-playlist",
+                "--max-filesize",
+                "150M",
                 "-o",
                 str(out_file),
                 url,
             ]
+            ck = None
             cookies = os.environ.get("YT_COOKIES", "").strip()
-            if cookies:
-                ck = Path("/tmp/yt_cookies.txt")
-                ck.write_text(cookies, encoding="utf-8")
-                cmd.extend(["--cookies", str(ck)])
-            res = subprocess.run(cmd, capture_output=True, text=True)
+            try:
+                if cookies:
+                    import base64
+                    import tempfile
+
+                    tf = tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8")
+                    ck = Path(tf.name)
+                    try:
+                        decoded = base64.b64decode(cookies).decode("utf-8")
+                        tf.write(decoded if "Netscape" in decoded else cookies)
+                    except Exception:
+                        tf.write(cookies)
+                    tf.close()
+                    cmd.extend(["--cookies", str(ck)])
+                res = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+            finally:
+                if ck and ck.exists():
+                    ck.unlink(missing_ok=True)
             if res.returncode == 0 and out_file.exists() and out_file.stat().st_size > 16384:
                 print(f"[fetch] Downloaded YouTube clip -> {out_file.name} ({out_file.stat().st_size // 1024} KB)")
             else:
@@ -63,7 +79,9 @@ def main() -> None:
             continue
 
         try:
+            max_bytes = 150 * 1024 * 1024
             req = urllib.request.Request(url, headers={"User-Agent": "TechPulseStudio/5.0"})
+            total = 0
             with urllib.request.urlopen(req, timeout=90) as resp:
                 ctype = (resp.headers.get("Content-Type") or "").lower()
                 if "text/html" in ctype:
@@ -73,6 +91,9 @@ def main() -> None:
                         chunk = resp.read(262144)
                         if not chunk:
                             break
+                        total += len(chunk)
+                        if total > max_bytes:
+                            raise ValueError("Remote clip exceeded 150MB safety limit.")
                         wf.write(chunk)
             if out_file.exists() and out_file.stat().st_size > 16384:
                 print(f"[fetch] Downloaded external clip -> {out_file.name} ({out_file.stat().st_size // 1024} KB)")

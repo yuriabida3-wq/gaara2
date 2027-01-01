@@ -30,15 +30,32 @@ on:
           - long
           - short
       accent:
-        description: 'Color accent'
+        description: 'Color accent (auto lets AI choose a fitting light or dark palette)'
         required: true
-        default: 'cyan'
+        default: 'auto'
         type: choice
         options:
+          - auto
           - cyan
           - red
           - amber
           - violet
+      visual_engine:
+        description: 'Visual style engine'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - stickman
+          - whiteboard
+          - kinetic
+          - cards
+      format_ref:
+        description: 'Optional cloned format slug from formats/ (e.g. crisp-explainer)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -69,7 +86,9 @@ jobs:
             --source-urls "${{ inputs.source_urls }}" \
             --notes "${{ inputs.notes }}" \
             --format "${{ inputs.format }}" \
-            --accent "${{ inputs.accent }}"
+            --accent "${{ inputs.accent }}" \
+            --visual-engine "${{ inputs.visual_engine || 'auto' }}" \
+            --format-ref "${{ inputs.format_ref || '' }}"
 
       - name: Validate episode schema & retention
         run: |
