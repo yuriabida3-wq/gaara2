@@ -1,0 +1,329 @@
+{
+  "id": "open-source-ai-future",
+  "slug": "open-source-ai-future",
+  "title": "The Model That Broke the AI Race",
+  "topic": "Open-source AI models and the future of AI",
+  "format": "long",
+  "accent": "#22D3EE",
+  "visual_engine": "cards",
+  "tts_voice": "am_fenrir",
+  "music_volume": 0.14,
+  "theme": {
+    "name": "Broadcast Dark",
+    "mode": "dark",
+    "bg": "#04060B",
+    "surface": "#0C1220",
+    "text": "#EEF3FB",
+    "muted": "#9AA9C2",
+    "accent": "#22D3EE",
+    "accent2": "#38BDF8",
+    "font_style": "bold",
+    "visual_style": "tech_dark"
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "label": "China's open-source bet",
+      "publisher": "MIT Technology Review",
+      "url": "https://www.technologyreview.com/2026/04/21/1135658/china-open-source-models-ai-artificial-intelligence/",
+      "published_at": "2026"
+    },
+    {
+      "id": "s2",
+      "label": "Why Proprietary AI Leads Over Open AI Models",
+      "publisher": "MIT Initiative on the Digital Economy",
+      "url": "https://ide.mit.edu/insights/proprietary-vs-open-ai-models/",
+      "published_at": "2026"
+    },
+    {
+      "id": "s3",
+      "label": "Open-Weight Models Aren't Enough. We Need Truly Open Source AI Models for Science and Society",
+      "publisher": "Stanford HAI",
+      "url": "https://hai.stanford.edu/news/open-weight-models-arent-enough-we-need-truly-open-source-ai-models-for-science-and-society",
+      "published_at": "2026"
+    },
+    {
+      "id": "s4",
+      "label": "The End of the Foundation Model Era: Open-Weight Models, Sovereign AI, and Inference as Infrastructure",
+      "publisher": "arXiv",
+      "url": "https://arxiv.org/abs/2604.06217",
+      "published_at": "2026"
+    },
+    {
+      "id": "s5",
+      "label": "One Year Since the DeepSeek Moment",
+      "publisher": "Hugging Face",
+      "url": "https://huggingface.co/blog/huggingface/one-year-since-the-deepseek-moment",
+      "published_at": "2026"
+    },
+    {
+      "id": "s6",
+      "label": "Borrowing intelligence to build a business: The promise of open-source AI for entrepreneurship",
+      "publisher": "Strategic Entrepreneurship Journal (Wiley)",
+      "url": "https://sms.onlinelibrary.wiley.com/doi/10.1002/sej.70052",
+      "published_at": "2026"
+    },
+    {
+      "id": "s7",
+      "label": "The Llama 4 herd: The beginning of a new era of natively multimodal AI innovation",
+      "publisher": "Meta AI",
+      "url": "https://ai.meta.com/blog/llama-4-multimodal-intelligence/",
+      "published_at": "2025"
+    },
+    {
+      "id": "s8",
+      "label": "2025年人工智能四大发展趋势 (Four Major AI Trends of 2025)",
+      "publisher": "Xinhua / Reference News",
+      "url": "http://www.news.cn/liangzi/20260107/cc829b2b09b9403099eaabb676be9acc/c.html",
+      "published_at": "2026"
+    }
+  ],
+  "packaging": {
+    "title_options": [
+      "The Model That Broke the AI Race",
+      "Open-Source AI Just Changed Everything",
+      "The Real Battle for AI Is Not What You Think"
+    ],
+    "thumbnail_text": "WEIGHTS ≠ SOURCE",
+    "description": "In January 2025, a small Chinese lab released a model that matched the best American AI, and gave it away. This is how open-weight models reset the AI race, why open isn't always open source, and who really controls the future of AI. Sources cited on screen and below. Narration uses a synthetic AI voice.",
+    "tags": [
+      "open source AI",
+      "DeepSeek R1",
+      "Llama 4",
+      "AI models",
+      "future of AI",
+      "open weight models",
+      "AI race",
+      "China AI",
+      "AI infrastructure"
+    ],
+    "ai_disclosure_note": "Narration uses a synthetic AI voice."
+  },
+  "scenes": [
+    {
+      "id": "s01-hook",
+      "type": "hook_slam",
+      "duration_sec": 6.2,
+      "source_ids": ["s1", "s5"],
+      "narration": "In January twenty twenty-five, a small Chinese lab dropped a model that matched the best American AI, and gave it away for free.",
+      "visual_cue": "FREE → MATCHED",
+      "anchor_word": "free",
+      "stickman_pose": "shocked",
+      "icon": "robot",
+      "visual_only": true,
+      "voice_style": "excited, curious, urgent, punchy hook",
+      "export_short": true,
+      "short_hook": "A free model matched the best American AI",
+      "sfx": "impact",
+      "data": {
+        "headline": "FREE. MATCHED.",
+        "subline": "DeepSeek R1 changes everything."
+      }
+    },
+    {
+      "id": "s02-big-stat",
+      "type": "big_stat",
+      "duration_sec": 5.0,
+      "source_ids": ["s8"],
+      "narration": "The market blinked. Nvidia lost five hundred billion dollars in a single day. A total wipeout.",
+      "visual_cue": "$500B WIPEOUT",
+      "anchor_word": "wipeout",
+      "stickman_pose": "shocked",
+      "icon": "chart_down",
+      "visual_only": true,
+      "voice_style": "tense, warning, suspense",
+      "sfx": "riser",
+      "data": {
+        "headline": "$500B GONE",
+        "subline": "One model. One day."
+      }
+    },
+    {
+      "id": "s03-vs-battle",
+      "type": "vs_battle",
+      "duration_sec": 6.4,
+      "source_ids": ["s1", "s2"],
+      "narration": "Closed models keep their secret sauce behind an API. Open-weight models ship as a file you download and run on your own hardware.",
+      "visual_cue": "API vs FILE",
+      "anchor_word": "file",
+      "stickman_pose": "pointing",
+      "icon": "scale",
+      "visual_only": true,
+      "voice_style": "natural, thoughtful",
+      "sfx": "whoosh",
+      "data": {
+        "headline": "API vs FILE",
+        "subline": "Control is the prize."
+      }
+    },
+    {
+      "id": "s04-gap-collapsed",
+      "type": "headline_zoom",
+      "duration_sec": 5.8,
+      "source_ids": ["s6", "s4"],
+      "narration": "The performance gap on Chatbot Arena collapsed. From eight percent down to one point seven percent in thirteen months.",
+      "visual_cue": "8% → 1.7%",
+      "anchor_word": "collapsed",
+      "stickman_pose": "celebrating",
+      "icon": "chart_up",
+      "visual_only": true,
+      "voice_style": "excited, breakthrough, energetic",
+      "export_short": true,
+      "short_hook": "The AI gap collapsed from 8% to 1.7%",
+      "sfx": "ping",
+      "data": {
+        "headline": "GAP COLLAPSED",
+        "subline": "8% → 1.7%."
+      }
+    },
+    {
+      "id": "s05-download-lead",
+      "type": "evidence_pan",
+      "duration_sec": 5.6,
+      "source_ids": ["s1"],
+      "narration": "Chinese open-weight models captured seventeen point one percent of global downloads, narrowly beating the US share.",
+      "visual_cue": "17.1% vs 15.9%",
+      "anchor_word": "downloads",
+      "stickman_pose": "neutral",
+      "icon": "rocket",
+      "visual_only": true,
+      "voice_style": "natural, thoughtful",
+      "sfx": "whoosh",
+      "data": {
+        "headline": "CHINA LEADS DOWNLOADS",
+        "subline": "17.1% vs 15.9%."
+      }
+    },
+    {
+      "id": "s06-no-permission",
+      "type": "terminal_demo",
+      "duration_sec": 5.5,
+      "source_ids": ["s5", "s1"],
+      "narration": "Anyone can pull the weights, fine-tune them, and deploy without asking permission.",
+      "visual_cue": "PULL → TUNE → DEPLOY",
+      "anchor_word": "permission",
+      "stickman_pose": "pointing",
+      "icon": "robot",
+      "visual_only": true,
+      "voice_style": "excited, energetic, fast",
+      "sfx": "impact",
+      "data": {
+        "headline": "NO PERMISSION",
+        "subline": "Download. Modify. Ship."
+      }
+    },
+    {
+      "id": "s07-the-catch",
+      "type": "big_stat",
+      "duration_sec": 6.8,
+      "source_ids": ["s3"],
+      "narration": "But here's the catch. Open-weight isn't truly open source. You still can't see the training data or the code that built it.",
+      "visual_cue": "WEIGHTS ≠ SOURCE",
+      "anchor_word": "catch",
+      "stickman_pose": "thinking",
+      "icon": "warning",
+      "visual_only": true,
+      "voice_style": "tense, warning, suspense, slow",
+      "export_short": true,
+      "short_hook": "Open weights are not open source",
+      "sfx": "riser",
+      "data": {
+        "headline": "THE CATCH",
+        "subline": "Open weights ≠ open source.",
+        "caveat": "You can download the model, but you can't audit the training data or the code that built it."
+      }
+    },
+    {
+      "id": "s08-llama-pause",
+      "type": "timeline_node",
+      "duration_sec": 6.2,
+      "source_ids": ["s7", "s6"],
+      "narration": "Meta released Llama four in April twenty twenty-five, then paused leading-edge open releases and shifted frontier work proprietary.",
+      "visual_cue": "LLAMA 4 → PAUSE",
+      "anchor_word": "paused",
+      "stickman_pose": "shrug",
+      "icon": "clock",
+      "visual_only": true,
+      "voice_style": "natural, thoughtful",
+      "sfx": "whoosh",
+      "data": {
+        "headline": "LLAMA 4 THEN PAUSE",
+        "subline": "Meta shifts frontier work."
+      }
+    },
+    {
+      "id": "s09-infra",
+      "type": "chapter_bumper",
+      "duration_sec": 5.0,
+      "source_ids": ["s4", "s1"],
+      "narration": "So what's the future? Open weights are becoming the infrastructure. Like Linux and Android, but for AI.",
+      "visual_cue": "AI INFRASTRUCTURE",
+      "anchor_word": "infrastructure",
+      "stickman_pose": "pointing",
+      "icon": "factory",
+      "visual_only": true,
+      "voice_style": "excited, eureka, upbeat",
+      "sfx": "impact",
+      "data": {
+        "headline": "THE NEW INFRA",
+        "subline": "Like Linux. For AI."
+      }
+    },
+    {
+      "id": "s10-cost-zero",
+      "type": "bench_race",
+      "duration_sec": 5.8,
+      "source_ids": ["s4"],
+      "narration": "A twenty twenty-six paper argues the foundation-model era is over. Open models reached frontier performance while inference costs approach zero.",
+      "visual_cue": "COST → ZERO",
+      "anchor_word": "zero",
+      "stickman_pose": "celebrating",
+      "icon": "chart_down",
+      "visual_only": true,
+      "voice_style": "excited, breakthrough, fast",
+      "sfx": "ping",
+      "data": {
+        "headline": "COST COLLAPSE",
+        "subline": "Inference approaches zero."
+      }
+    },
+    {
+      "id": "s11-control",
+      "type": "chapter_bumper",
+      "duration_sec": 5.6,
+      "source_ids": ["s1", "s3"],
+      "narration": "The future isn't open versus closed. It's who controls the weights, and who can build on top without permission.",
+      "visual_cue": "CONTROL THE WEIGHTS",
+      "anchor_word": "controls",
+      "stickman_pose": "neutral",
+      "icon": "scale",
+      "visual_only": true,
+      "voice_style": "warm, calm, thoughtful, reflective",
+      "export_short": true,
+      "short_hook": "The future is who controls the weights",
+      "sfx": "none",
+      "data": {
+        "headline": "WHO CONTROLS?",
+        "subline": "The real battle."
+      }
+    },
+    {
+      "id": "s12-closing",
+      "type": "tweet_card",
+      "duration_sec": 4.8,
+      "source_ids": ["s1", "s5"],
+      "narration": "The model is just the beginning. The real battle is the ecosystem.",
+      "visual_cue": "ECOSYSTEM",
+      "anchor_word": "ecosystem",
+      "stickman_pose": "thinking",
+      "icon": "lightbulb",
+      "visual_only": true,
+      "voice_style": "warm, reflective, closing, friendly",
+      "sfx": "none",
+      "data": {
+        "headline": "ECOSYSTEM WINS",
+        "subline": "The model is just the beginning."
+      }
+    }
+  ]
+}
