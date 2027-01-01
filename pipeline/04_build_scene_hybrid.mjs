@@ -209,11 +209,21 @@ function renderMapHtml(mapSpec, sp) {
       const lbl = p.label || p.name;
       const bw = Math.max(54, lbl.length * 7.8 + 16);
       const hasRightNeighbor = pinPts.some((o, oi) => oi !== idx && o.x > p.x && o.x - p.x < bw + 26 && Math.abs(o.y - p.y) < 34);
-      const lx = hasRightNeighbor ? -(bw + 10) : 10;
+      const hasEastArc = (mapSpec.arcs || []).some((a) => {
+        const otherName = String(a.from || '').toLowerCase() === p.name.toLowerCase()
+          ? String(a.to || '').toLowerCase()
+          : String(a.to || '').toLowerCase() === p.name.toLowerCase()
+            ? String(a.from || '').toLowerCase()
+            : '';
+        if (!otherName) return false;
+        const other = pinPts.find((o) => o.name.toLowerCase() === otherName);
+        return other && other.x > p.x + 60 && Math.abs(other.y - p.y) < 220;
+      });
+      const lx = hasRightNeighbor || hasEastArc ? -(bw + 10) : 10;
       return `<g transform="translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})">
         <circle r="12" fill="none" stroke="${sp.accent2}" stroke-width="1.6" opacity="0.55" />
         <circle r="6" fill="${sp.accent}" stroke="${sp.bg}" stroke-width="2" />
-        <rect x="${lx}" y="-13" width="${bw}" height="22" rx="4" fill="${sp.bg}" fill-opacity="0.90" stroke="${sp.border}" />
+        <rect x="${lx}" y="-13" width="${bw}" height="22" rx="4" fill="${sp.bg}" fill-opacity="0.92" stroke="${sp.border}" />
         <text x="${lx + 8}" y="2" fill="${sp.text}" font-size="12" font-weight="700" font-family="DM Sans,sans-serif">${esc(lbl)}</text>
       </g>`;
     })
@@ -351,11 +361,14 @@ function renderChartHtml(chart, sp) {
     const cards = sides
       .map((s, i) => {
         const c = s.highlight ? sp.accent : i === 0 ? sp.muted : sp.accent2;
+        const unitStr = String(s.unit || chart.unit || '').trim();
+        const unitOut = unitStr ? (/^[a-zA-Z]{2,}$/.test(unitStr) ? ` ${unitStr}` : unitStr) : '';
+        const dec = chart.decimals ?? (Math.abs(s.value) > 0 && Math.abs(s.value) < 1 ? 2 : 0);
         const pct = Math.max(4, Math.min(100, (Math.abs(s.value) / maxVal) * 100));
         return `<div style="background:${sp.surface};border:2px solid ${s.highlight ? sp.accent : sp.border};border-radius:20px;padding:38px;flex:1;display:flex;flex-direction:column;gap:18px;">
           <div style="font-size:20px;text-transform:uppercase;letter-spacing:0.12em;color:${c};font-weight:700;">${s.highlight ? 'Highlighted' : `Option ${i + 1}`}</div>
           <div style="font-size:40px;font-weight:800;color:${sp.text};">${esc(s.label)}</div>
-          <div style="font-size:66px;font-weight:800;font-family:JetBrains Mono,monospace;color:${s.highlight ? sp.accent : sp.text};">${esc(chart.prefix || '')}${fmtNum(s.value)}${esc(s.unit || chart.unit || '')}</div>
+          <div style="font-size:66px;font-weight:800;font-family:JetBrains Mono,monospace;color:${s.highlight ? sp.accent : sp.text};">${esc(chart.prefix || '')}${fmtNum(s.value, dec)}${esc(unitOut)}</div>
           <div style="height:20px;border-radius:10px;background:${sp.alt};overflow:hidden;"><div style="width:${pct.toFixed(1)}%;height:100%;background:${c};border-radius:10px;"></div></div>
           ${s.note ? `<div style="font-size:22px;color:${sp.muted};">${esc(s.note)}</div>` : ''}
         </div>`;

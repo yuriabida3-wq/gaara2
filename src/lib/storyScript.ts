@@ -123,7 +123,7 @@ function parseFlowNodes(raw: string): FlowNodeSpec[] {
     .map((chunk, i) => {
       const iconMatch = chunk.match(/^\[([^\]]+)\]\s*(.+)$/);
       const label = (iconMatch ? iconMatch[2] : chunk).replace(/^["']|["']$/g, '').trim();
-      const [main, sub] = label.split(/\s*[:—-]\s*(?=\S)/);
+      const [main, sub] = label.split(/\s*(?::|—)\s*(?=\S)/);
       return {
         id: `n${i + 1}`,
         label: (main || label).trim(),
@@ -636,7 +636,7 @@ export function parseStoryScript(input: string): StoryScriptParseResult {
         } else if (kindRaw === 'flow') {
           const [titlePart, flowPart] = arg.includes('::') ? arg.split('::') : ['', arg];
           current.flowSpec = {
-            title: titlePart ? titlePart.replace(/^["']|["']$/g, '').trim() : 'How It Works',
+            title: titlePart ? titlePart.trim().replace(/^["']|["']$/g, '').trim() : 'How It Works',
             direction: 'horizontal',
             nodes: parseFlowNodes(flowPart || arg),
             at_word: atWord,

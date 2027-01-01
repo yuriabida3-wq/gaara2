@@ -1,0 +1,615 @@
+{
+  "id": "kenya-text-money-story",
+  "title": "How Kenya Beat Wall Street With a Flip Phone",
+  "slug": "kenya-text-money-story",
+  "topic": "Fintech History & Silicon Savannah",
+  "format": "long",
+  "accent": "#F59E0B",
+  "style_pack": "editorial_news",
+  "visual_engine": "hybrid",
+  "music_mood": "news_pulse",
+  "voice_profile": {
+    "engine": "edge",
+    "voice_id": "en-US-AndrewMultilingualNeural",
+    "label": "Andrew (Edge Documentary — Free)",
+    "speed": 1.02
+  },
+  "tts_voice": "en-US-AndrewMultilingualNeural",
+  "voice_mode": "synthetic_disclosed",
+  "storyscript_source": "@episode How Kenya Beat Wall Street With a Flip Phone\n@slug kenya-text-money-story\n@topic Fintech History & Silicon Savannah\n@style editorial_news\n@voice edge en-US-AndrewMultilingualNeural speed=1.02\n@music news_pulse\n@thumb BEFORE APPLE PAY\n@loop How did a basic SMS network outrun global banks?\n@pov Trust, simplicity, and reach beat flashy hardware every single time.\n@comment Which hidden tech breakthrough should we break down next?\n@source s1 | National Payment System Overview | Central Bank of Kenya | https://www.centralbank.go.ke/national-payments-system/ | 2026-01-15\n@source s2 | M-Pesa Overview & History | Vodafone Group | https://www.vodafone.com/about-vodafone/what-we-do/m-pesa | 2026-01-12\n@source s3 | Global Findex Database | World Bank | https://www.worldbank.org/en/publication/globalfindex | 2025-12-01\n\n=== hook [hook_slam, transition:cut, short, dur:5.8] ===\nCHAPTER: Cold Open\nSOURCE: s2\nVOICE: punchy, energetic documentary opener\nSFX: impact\nSAY: In 2007, before Apple Pay even existed, Kenya quietly built the fastest everyday money network on Earth using basic text messages.\nBG: grid\nHEADLINE: Before Apple Pay, SMS Cash\nSUBLINE: How a flip phone outran Wall Street\nSHOW: stat(\"2007 - Launched on Basic Keypad Phones\") at \"2007\"\nDRAW: highlight(x:34, y:42, w:32, h:14, label:\"Game changer\") at \"fastest\"\n\n=== kenya_grid [evidence_pan, transition:slide, short, dur:6.5] ===\nCHAPTER: Coast to Lake\nSOURCE: s1\nSFX: whoosh\nLABEL: Map Focus\nSAY: Outside Nairobi, bank branches were miles away. So millions turned cheap keypad phones into walking wallets connecting Mombasa, Kisumu, Nakuru, and Eldoret.\nMAP: kenya(title:\"Text-Message Money Network\", highlight:\"Kenya\", pins:\"Nairobi|Mombasa|Kisumu|Nakuru|Eldoret\", arc:\"Nairobi->Mombasa|Nairobi->Kisumu\") at \"Nairobi\"\nSHOW: badge(\"5 Connected Hubs\") at \"Mombasa\"\n\n=== sms_flow [terminal_demo, transition:slide, dur:6.4] ===\nCHAPTER: How It Worked\nSOURCE: s2\nSFX: pop\nSAY: No plastic card, no bank queue, no waiting until Monday. You punched in a short code, hit send, and cash landed seconds later.\nBG: grid\nSHOW: flow(\"How SMS Cash Works\" :: [smartphone] Keypad Phone -> [message-square] Short Code -> [database] M-Pesa Ledger -> [banknote] Instant Cash) at \"short\"\n\n=== speed_vs [vs_battle, transition:fade, dur:6.2] ===\nCHAPTER: Speed vs Legacy\nSOURCE: s1\nSFX: tick\nLABEL: Illustrative Comparison\nSAY: Traditional bank transfers could crawl along for days with steep fees. Mobile money settled right away, unlocking an entire digital economy.\nSHOW: chart.vs(\"Illustrative Settlement Speed (Days)\" :: Bank Wire=3 days, Mobile Money*=0.01 days) at \"bank\"\nCAVEAT: Illustrative comparison — legacy cross-bank wire times vary by corridor and bank holidays.\n\n=== adoption_curve [bench_race, transition:slide, short, dur:6.4] ===\nCHAPTER: Snowball Growth\nSOURCE: s3\nSFX: whoosh\nLABEL: Illustrative Milestone Curve\nSAY: From just over a million early adopters in year one, adoption snowballed past fifty million accounts as neighborhood kiosks became human ATMs.\nSHOW: chart.line(\"Reported Active Accounts (Millions)\" :: 2007=1.2, 2010=9.5, 2015=24, 2020=41, 2024=51*) at \"million\"\nCAVEAT: Rounded milestone curve reflecting reported M-Pesa regional expansion across Africa.\n\n=== where_money_goes [big_stat, transition:fade, dur:5.6] ===\nCHAPTER: Beyond Transfers\nSOURCE: s3\nSFX: pop\nLABEL: Illustrative Mix\nSAY: Today it powers way more than family transfers — groceries, power bills, matatu fares, and even micro-loans travel on the exact same rails.\nSHOW: chart.donut(\"Illustrative Everyday Uses\" :: Transfers=42%, Bills=26%, Retail=21%, Micro-Credit=11%) at \"groceries\"\nCAVEAT: Illustrative category mix showing common mobile money payment uses.\n\n=== receipt_quote [headline_zoom, transition:fade, dur:5.6] ===\nCHAPTER: The Real Lesson\nSOURCE: s2\nSFX: paper\nSAY: While Wall Street chased sleek apps and tap-to-pay terminals, Nairobi proved something simpler: trust, speed, and reach beat fancy hardware every time.\nSHOW: quote(\"Editorial Takeaway | Wall Street chased apps. Nairobi proved trust, speed, and reach beat fancy hardware every single time.\") at \"Nairobi\"\n\n=== global_playbook [chapter_bumper, transition:slide, dur:6.0] ===\nCHAPTER: Global Playbook\nSOURCE: s3\nSFX: whoosh\nLABEL: Global Reach\nSAY: Now fintech giants from London to New York are still copying the playbook Kenya wrote on a flip phone. Which hidden breakthrough should we break down next?\nMAP: world(title:\"From Nairobi to the World\", highlight:\"Kenya|United States of America|United Kingdom\", pins:\"Nairobi|London|New York\", arc:\"Nairobi->London|Nairobi->New York\") at \"London\"\nSHOW: badge(\"Comment Next Topic\") at \"next\"\n",
+  "creator_pov": "Trust, simplicity, and reach beat flashy hardware every single time.",
+  "community_prompt": "Which hidden tech breakthrough should we break down next?",
+  "open_loop": "How did a basic SMS network outrun global banks?",
+  "theme": {
+    "name": "Editorial Newsroom",
+    "mode": "dark",
+    "bg": "#0E131D",
+    "surface": "#161E2E",
+    "text": "#F8FAFC",
+    "muted": "#94A3B8",
+    "accent": "#F59E0B",
+    "accent2": "#38BDF8",
+    "font_style": "editorial",
+    "visual_style": "editorial_news"
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "label": "National Payment System Overview",
+      "publisher": "Central Bank of Kenya",
+      "url": "https://www.centralbank.go.ke/national-payments-system/",
+      "published_at": "2026-01-15"
+    },
+    {
+      "id": "s2",
+      "label": "M-Pesa Overview & History",
+      "publisher": "Vodafone Group",
+      "url": "https://www.vodafone.com/about-vodafone/what-we-do/m-pesa",
+      "published_at": "2026-01-12"
+    },
+    {
+      "id": "s3",
+      "label": "Global Findex Database",
+      "publisher": "World Bank",
+      "url": "https://www.worldbank.org/en/publication/globalfindex",
+      "published_at": "2025-12-01"
+    }
+  ],
+  "packaging": {
+    "title_options": [
+      "How Kenya Beat Wall Street With a Flip Phone",
+      "How Kenya Beat Wall Street With a Flip Phone: What Most People Miss",
+      "The Real Numbers Behind How Kenya Beat Wall Street With a Flip Phone"
+    ],
+    "thumbnail_text": "BEFORE APPLE PAY",
+    "description": "How Kenya Beat Wall Street With a Flip Phone\n\nVisual explainer built in TechPulse Studio with synced maps, charts, and sources.",
+    "tags": [
+      "Fintech",
+      "History",
+      "&",
+      "Silicon",
+      "Savannah"
+    ],
+    "ai_disclosure_note": "Produced with scripted narration and original visual graphics. Verify numbers and dates before publishing."
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "type": "hook_slam",
+      "duration_sec": 5.8,
+      "chapter": "Cold Open",
+      "export_short": true,
+      "voice_style": "punchy, energetic documentary opener",
+      "sfx": "impact",
+      "source_ids": [
+        "s2"
+      ],
+      "narration": "In 2007, before Apple Pay even existed, Kenya quietly built the fastest everyday money network on Earth using basic text messages.",
+      "background": {
+        "kind": "grid",
+        "scrim": 0.3
+      },
+      "layers": [
+        {
+          "id": "l_1",
+          "kind": "stat",
+          "value": 2007,
+          "prefix": "",
+          "suffix": "",
+          "subtext": "Launched on Basic Keypad Phones",
+          "text": "2007 - Launched on Basic Keypad Phones",
+          "at_word": "2007",
+          "position": "center"
+        }
+      ],
+      "annotations": [
+        {
+          "id": "ann_1",
+          "shape": "highlight",
+          "label": "Game changer",
+          "x": 34,
+          "y": 42,
+          "w": 32,
+          "h": 14,
+          "at_word": "fastest"
+        }
+      ],
+      "camera_motion": "static",
+      "transition_in": "cut",
+      "data": {
+        "eyebrow": "Cold Open",
+        "headline": "Before Apple Pay, SMS Cash",
+        "subline": "How a flip phone outran Wall Street",
+        "stat_value": 2007,
+        "stat_prefix": "",
+        "stat_suffix": "",
+        "stat_label": "Launched on Basic Keypad Phones"
+      }
+    },
+    {
+      "id": "kenya_grid",
+      "type": "evidence_pan",
+      "duration_sec": 6.5,
+      "chapter": "Coast to Lake",
+      "export_short": true,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "whoosh",
+      "source_ids": [
+        "s1"
+      ],
+      "narration": "Outside Nairobi, bank branches were miles away. So millions turned cheap keypad phones into walking wallets connecting Mombasa, Kisumu, Nakuru, and Eldoret.",
+      "background": {
+        "kind": "style",
+        "scrim": 0.45
+      },
+      "layers": [
+        {
+          "id": "l_1",
+          "kind": "badge",
+          "text": "5 Connected Hubs",
+          "at_word": "Mombasa",
+          "position": "top_right"
+        }
+      ],
+      "map_spec": {
+        "region": "kenya",
+        "title": "Text-Message Money Network",
+        "highlight_countries": [
+          "Kenya"
+        ],
+        "pins": [
+          {
+            "name": "Nairobi",
+            "lat": -1.2864,
+            "lon": 36.8172,
+            "label": "Nairobi",
+            "pulse": true
+          },
+          {
+            "name": "Mombasa",
+            "lat": -4.0435,
+            "lon": 39.6682,
+            "label": "Mombasa",
+            "pulse": true
+          },
+          {
+            "name": "Kisumu",
+            "lat": -0.0917,
+            "lon": 34.768,
+            "label": "Kisumu",
+            "pulse": true
+          },
+          {
+            "name": "Nakuru",
+            "lat": -0.3031,
+            "lon": 36.08,
+            "label": "Nakuru",
+            "pulse": true
+          },
+          {
+            "name": "Eldoret",
+            "lat": 0.5143,
+            "lon": 35.2698,
+            "label": "Eldoret",
+            "pulse": true
+          }
+        ],
+        "arcs": [
+          {
+            "from": "Nairobi",
+            "to": "Mombasa"
+          },
+          {
+            "from": "Nairobi",
+            "to": "Kisumu"
+          }
+        ],
+        "sketchy": false,
+        "at_word": "Nairobi"
+      },
+      "annotations": [],
+      "camera_motion": "static",
+      "transition_in": "slide",
+      "illustrative_label": "Map Focus",
+      "data": {
+        "eyebrow": "Coast to Lake",
+        "headline": "Text-Message Money Network"
+      }
+    },
+    {
+      "id": "sms_flow",
+      "type": "terminal_demo",
+      "duration_sec": 6.4,
+      "chapter": "How It Worked",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "pop",
+      "source_ids": [
+        "s2"
+      ],
+      "narration": "No plastic card, no bank queue, no waiting until Monday. You punched in a short code, hit send, and cash landed seconds later.",
+      "background": {
+        "kind": "grid",
+        "scrim": 0.3
+      },
+      "layers": [],
+      "flow_spec": {
+        "title": "How SMS Cash Works",
+        "direction": "horizontal",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Keypad Phone",
+            "icon": "smartphone",
+            "highlight": true
+          },
+          {
+            "id": "n2",
+            "label": "Short Code",
+            "icon": "message-square",
+            "highlight": false
+          },
+          {
+            "id": "n3",
+            "label": "M-Pesa Ledger",
+            "icon": "database",
+            "highlight": false
+          },
+          {
+            "id": "n4",
+            "label": "Instant Cash",
+            "icon": "banknote",
+            "highlight": false
+          }
+        ],
+        "at_word": "short"
+      },
+      "annotations": [],
+      "camera_motion": "static",
+      "transition_in": "slide",
+      "data": {
+        "eyebrow": "How It Worked",
+        "headline": "How SMS Cash Works"
+      }
+    },
+    {
+      "id": "speed_vs",
+      "type": "vs_battle",
+      "duration_sec": 6.2,
+      "chapter": "Speed vs Legacy",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "tick",
+      "source_ids": [
+        "s1"
+      ],
+      "narration": "Traditional bank transfers could crawl along for days with steep fees. Mobile money settled right away, unlocking an entire digital economy.",
+      "background": {
+        "kind": "style",
+        "scrim": 0.45
+      },
+      "layers": [
+        {
+          "id": "speed_vs_caveat",
+          "kind": "caveat",
+          "text": "Illustrative comparison — legacy cross-bank wire times vary by corridor and bank holidays.",
+          "position": "bottom"
+        }
+      ],
+      "chart_spec": {
+        "kind": "vs",
+        "title": "Illustrative Settlement Speed (Days)",
+        "items": [
+          {
+            "label": "Bank Wire",
+            "value": 3,
+            "unit": "days",
+            "highlight": false,
+            "max_value": 3
+          },
+          {
+            "label": "Mobile Money*",
+            "value": 0.01,
+            "unit": "days",
+            "highlight": false,
+            "max_value": 3
+          }
+        ],
+        "at_word": "bank"
+      },
+      "annotations": [],
+      "camera_motion": "static",
+      "transition_in": "fade",
+      "illustrative_label": "Illustrative Comparison",
+      "data": {
+        "eyebrow": "Speed vs Legacy",
+        "headline": "Illustrative Settlement Speed (Days)",
+        "caveat": "Illustrative comparison — legacy cross-bank wire times vary by corridor and bank holidays."
+      }
+    },
+    {
+      "id": "adoption_curve",
+      "type": "bench_race",
+      "duration_sec": 6.4,
+      "chapter": "Snowball Growth",
+      "export_short": true,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "whoosh",
+      "source_ids": [
+        "s3"
+      ],
+      "narration": "From just over a million early adopters in year one, adoption snowballed past fifty million accounts as neighborhood kiosks became human ATMs.",
+      "background": {
+        "kind": "style",
+        "scrim": 0.45
+      },
+      "layers": [
+        {
+          "id": "adoption_curve_caveat",
+          "kind": "caveat",
+          "text": "Rounded milestone curve reflecting reported M-Pesa regional expansion across Africa.",
+          "position": "bottom"
+        }
+      ],
+      "chart_spec": {
+        "kind": "line",
+        "title": "Reported Active Accounts (Millions)",
+        "items": [
+          {
+            "label": "2007",
+            "value": 1.2,
+            "highlight": false,
+            "max_value": 51
+          },
+          {
+            "label": "2010",
+            "value": 9.5,
+            "highlight": false,
+            "max_value": 51
+          },
+          {
+            "label": "2015",
+            "value": 24,
+            "highlight": false,
+            "max_value": 51
+          },
+          {
+            "label": "2020",
+            "value": 41,
+            "highlight": false,
+            "max_value": 51
+          },
+          {
+            "label": "2024",
+            "value": 51,
+            "highlight": true,
+            "max_value": 51
+          }
+        ],
+        "at_word": "million"
+      },
+      "annotations": [],
+      "camera_motion": "static",
+      "transition_in": "slide",
+      "illustrative_label": "Illustrative Milestone Curve",
+      "data": {
+        "eyebrow": "Snowball Growth",
+        "headline": "Reported Active Accounts (Millions)",
+        "caveat": "Rounded milestone curve reflecting reported M-Pesa regional expansion across Africa."
+      }
+    },
+    {
+      "id": "where_money_goes",
+      "type": "big_stat",
+      "duration_sec": 5.6,
+      "chapter": "Beyond Transfers",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "pop",
+      "source_ids": [
+        "s3"
+      ],
+      "narration": "Today it powers way more than family transfers — groceries, power bills, matatu fares, and even micro-loans travel on the exact same rails.",
+      "background": {
+        "kind": "style",
+        "scrim": 0.45
+      },
+      "layers": [
+        {
+          "id": "where_money_goes_caveat",
+          "kind": "caveat",
+          "text": "Illustrative category mix showing common mobile money payment uses.",
+          "position": "bottom"
+        }
+      ],
+      "chart_spec": {
+        "kind": "donut",
+        "title": "Illustrative Everyday Uses",
+        "unit": "%",
+        "items": [
+          {
+            "label": "Transfers",
+            "value": 42,
+            "unit": "%",
+            "highlight": false,
+            "max_value": 42
+          },
+          {
+            "label": "Bills",
+            "value": 26,
+            "unit": "%",
+            "highlight": false,
+            "max_value": 42
+          },
+          {
+            "label": "Retail",
+            "value": 21,
+            "unit": "%",
+            "highlight": false,
+            "max_value": 42
+          },
+          {
+            "label": "Micro-Credit",
+            "value": 11,
+            "unit": "%",
+            "highlight": false,
+            "max_value": 42
+          }
+        ],
+        "at_word": "groceries"
+      },
+      "annotations": [],
+      "camera_motion": "static",
+      "transition_in": "fade",
+      "illustrative_label": "Illustrative Mix",
+      "data": {
+        "eyebrow": "Beyond Transfers",
+        "headline": "Illustrative Everyday Uses",
+        "caveat": "Illustrative category mix showing common mobile money payment uses.",
+        "rows": [
+          {
+            "label": "Transfers",
+            "value": 42,
+            "max_value": 42,
+            "unit": "%",
+            "highlight": false
+          },
+          {
+            "label": "Bills",
+            "value": 26,
+            "max_value": 42,
+            "unit": "%",
+            "highlight": false
+          },
+          {
+            "label": "Retail",
+            "value": 21,
+            "max_value": 42,
+            "unit": "%",
+            "highlight": false
+          },
+          {
+            "label": "Micro-Credit",
+            "value": 11,
+            "max_value": 42,
+            "unit": "%",
+            "highlight": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "receipt_quote",
+      "type": "headline_zoom",
+      "duration_sec": 5.6,
+      "chapter": "The Real Lesson",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "paper",
+      "source_ids": [
+        "s2"
+      ],
+      "narration": "While Wall Street chased sleek apps and tap-to-pay terminals, Nairobi proved something simpler: trust, speed, and reach beat fancy hardware every time.",
+      "background": {
+        "kind": "style",
+        "scrim": 0.45
+      },
+      "layers": [
+        {
+          "id": "l_1",
+          "kind": "quote",
+          "source_label": "Editorial Takeaway",
+          "text": "Wall Street chased apps. Nairobi proved trust, speed, and reach beat fancy hardware every single time.",
+          "at_word": "Nairobi"
+        }
+      ],
+      "annotations": [],
+      "camera_motion": "static",
+      "transition_in": "fade",
+      "data": {
+        "eyebrow": "The Real Lesson",
+        "headline": "Receipt Quote",
+        "quote": "Wall Street chased apps. Nairobi proved trust, speed, and reach beat fancy hardware every single time.",
+        "display_name": "Editorial Takeaway"
+      }
+    },
+    {
+      "id": "global_playbook",
+      "type": "chapter_bumper",
+      "duration_sec": 6,
+      "chapter": "Global Playbook",
+      "export_short": false,
+      "voice_style": "clear conversational documentary tone",
+      "sfx": "whoosh",
+      "source_ids": [
+        "s3"
+      ],
+      "narration": "Now fintech giants from London to New York are still copying the playbook Kenya wrote on a flip phone. Which hidden breakthrough should we break down next?",
+      "background": {
+        "kind": "style",
+        "scrim": 0.45
+      },
+      "layers": [
+        {
+          "id": "l_1",
+          "kind": "badge",
+          "text": "Comment Next Topic",
+          "at_word": "next",
+          "position": "top_right"
+        }
+      ],
+      "map_spec": {
+        "region": "world",
+        "title": "From Nairobi to the World",
+        "highlight_countries": [
+          "Kenya",
+          "United States of America",
+          "United Kingdom"
+        ],
+        "pins": [
+          {
+            "name": "Nairobi",
+            "lat": -1.2864,
+            "lon": 36.8172,
+            "label": "Nairobi",
+            "pulse": true
+          },
+          {
+            "name": "London",
+            "lat": 51.5072,
+            "lon": -0.1276,
+            "label": "London",
+            "pulse": true
+          },
+          {
+            "name": "New York",
+            "lat": 40.7128,
+            "lon": -74.006,
+            "label": "New York",
+            "pulse": true
+          }
+        ],
+        "arcs": [
+          {
+            "from": "Nairobi",
+            "to": "London"
+          },
+          {
+            "from": "Nairobi",
+            "to": "New York"
+          }
+        ],
+        "sketchy": false,
+        "at_word": "London"
+      },
+      "annotations": [],
+      "camera_motion": "static",
+      "transition_in": "slide",
+      "illustrative_label": "Global Reach",
+      "data": {
+        "eyebrow": "Global Playbook",
+        "headline": "From Nairobi to the World"
+      }
+    }
+  ]
+}
